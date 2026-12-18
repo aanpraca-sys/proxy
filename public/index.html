@@ -1,0 +1,4 @@
+    // Route all other websites through your new web proxy!
+    if (/^https?:\/\//i.test(s)) {
+      return brOnline ? "/proxy?url=" + encodeURIComponent(s) : "geo://offline?target=" + encodeURIComponent(s);
+    }
