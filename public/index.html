@@ -1,4 +1,4015 @@
-    // Route all other websites through your new web proxy!
-    if (/^https?:\/\//i.test(s)) {
-      return brOnline ? "/api/proxy?url=" + encodeURIComponent(s) : "geo://offline?target=" + encodeURIComponent(s);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Geometry Dash Sandbox Pro</title>
+<link rel="icon" type="image/png" href="https://e3334afd.cf-nate.pages.dev/0/g/geodash/game/splash.png" />
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js" defer></script>
+<style>
+  :root{
+    --bg:#04030a; --panel:#070513; --card:#0b0918; --card2:#120f26; --line:#1d1a2f;
+    --text:#f6f6fb; --muted:#9894b6;
+    --primary:#ff0055; --accent:#00f5ff; --purple:#7000ff; --green:#22c55e; --yellow:#ffee55;
+    --spotify:#1db954; --youtube:#ff0033;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:var(--bg); color:var(--text); overflow:hidden;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; user-select:none;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  input,select,textarea{font:inherit;user-select:text}
+  h1,h2,h3,h4{margin:0;line-height:1.15}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .mt{margin-top:32px}
+  [hidden]{display:none !important}
+
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:rgba(0,0,0,.4)}
+  ::-webkit-scrollbar-thumb{background:#1b1734;border-radius:4px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--primary)}
+
+  /* ================= ENTRY / JOIN SCREEN ================= */
+  #join-screen{
+    position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
+    padding:20px; background:radial-gradient(circle at center,#1f0312 0%,#030208 100%);
+  }
+  .join-card{
+    width:100%; max-width:460px; padding:38px 34px; text-align:center;
+    background:rgba(11,9,24,.94); backdrop-filter:blur(24px);
+    border:1.5px solid var(--primary); border-radius:24px;
+    box-shadow:0 0 60px rgba(0,0,0,.85),0 0 36px rgba(255,0,85,.15);
+  }
+  .join-logo{
+    width:52px;height:52px;border-radius:14px;background:var(--primary);
+    display:inline-grid;place-items:center;margin-bottom:14px;
+    box-shadow:0 0 28px rgba(255,0,85,.5);
+  }
+  .join-logo i{width:22px;height:22px;background:var(--bg);border-radius:4px;transform:rotate(45deg);display:block}
+  .join-card h1{font-size:32px;font-weight:900;text-transform:uppercase;letter-spacing:-.02em}
+  .join-card h1 span{color:var(--primary);text-shadow:0 0 22px rgba(255,0,85,.55)}
+  .join-sub{margin:8px 0 24px;font-size:13px;color:var(--muted)}
+  .field{
+    width:100%; padding:13px 14px; border-radius:11px; outline:none;
+    background:rgba(0,0,0,.55); border:1px solid var(--line);
+    color:var(--text); font-size:14px; text-align:center; transition:.15s;
+  }
+  .field:focus{border-color:var(--accent)}
+  .join-row{display:flex;gap:10px;margin:12px 0}
+  .join-note{margin:14px 0 0;font-size:11px;color:var(--muted);line-height:1.45;text-align:left}
+
+  /* ================= BUTTONS ================= */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    padding:11px 18px;border-radius:11px;font-size:13px;font-weight:800;
+    border:1px solid transparent;transition:.15s;white-space:nowrap;
+  }
+  .btn.sm{padding:8px 12px;font-size:12px;border-radius:9px}
+  .btn.full{width:100%}
+  .btn.primary{background:var(--primary);color:#fff;box-shadow:0 0 20px rgba(255,0,85,.3)}
+  .btn.purple{background:var(--purple);color:#fff}
+  .btn.accent{background:var(--accent);color:#04030a}
+  .btn.green{background:var(--green);color:#031209}
+  .btn.spotify{background:var(--spotify);color:#041209}
+  .btn.youtube{background:var(--youtube);color:#fff}
+  .btn.ghost{background:var(--card);border-color:var(--line);color:var(--muted)}
+  .btn.ghost:hover{color:var(--text);border-color:var(--accent)}
+  .btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+  .btn:disabled{opacity:.38;cursor:not-allowed;transform:none;filter:none}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .actions.center{justify-content:center;margin-top:0}
+
+  /* ================= APP LAYOUT ================= */
+  #main-app{display:flex;height:100vh;width:100vw;overflow:hidden}
+  .sidebar{
+    width:265px;flex-shrink:0;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#060410,#090817);
+    border-right:1px solid var(--line);
+  }
+  .sb-head{padding:20px 18px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;text-align:left}
+  .brand-mark{
+    width:34px;height:34px;border-radius:9px;background:var(--primary);
+    display:grid;place-items:center;box-shadow:0 0 20px rgba(255,0,85,.45);flex-shrink:0;
+  }
+  .brand-mark i{width:14px;height:14px;background:var(--bg);border-radius:3px;transform:rotate(45deg);display:block}
+  .brand-text{font-weight:900;letter-spacing:-.02em;text-transform:uppercase;font-size:17px}
+  .brand-text b{color:var(--primary)}
+  .user-box{
+    margin-top:14px;padding:10px 12px;border-radius:10px;
+    background:rgba(255,255,255,.025);border:1px solid var(--line);
+    font-size:12px;color:var(--muted);line-height:1.5;
+  }
+  .user-box strong{color:var(--text)}
+  .key-box{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+  .key-row{display:flex;gap:5px}
+  .key-row input{
+    flex:1;min-width:0;background:#110d24;border:1px solid var(--primary);
+    padding:6px 8px;border-radius:7px;color:var(--accent);
+    font-family:ui-monospace,Menlo,monospace;font-size:11px;text-align:center;
+  }
+  .mesh-status{
+    margin-top:8px;font-size:11px;font-family:ui-monospace,Menlo,monospace;
+    color:var(--accent);word-break:break-word;
+  }
+  .sb-nav{padding:14px 12px;display:flex;flex-direction:column;gap:6px;flex:1;overflow-y:auto}
+  .navbtn{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    width:100%;padding:12px 14px;border-radius:11px;text-align:left;
+    font-size:13px;font-weight:700;color:var(--muted);transition:.15s;
+  }
+  .navbtn:hover{color:var(--text);background:rgba(255,255,255,.04)}
+  .navbtn.active{
+    color:#fff;background:linear-gradient(135deg,var(--primary),var(--purple));
+    box-shadow:0 0 18px rgba(255,0,85,.35);
+  }
+  .unread-dot{
+    background:var(--accent);color:#04030a;font-size:10px;font-weight:900;
+    padding:2px 6px;border-radius:999px;
+  }
+  .sb-foot{padding:12px 14px;border-top:1px solid var(--line)}
+
+  .main{flex:1;min-width:0;height:100%;overflow-y:auto;background:var(--bg);display:flex;flex-direction:column}
+  .view{flex:1;display:flex;flex-direction:column;min-height:0}
+  .wrap{max-width:1120px;width:100%;margin:0 auto;padding:0 24px}
+
+  /* ================= MENU / 50 STAGES ================= */
+  .hero{
+    border-bottom:1px solid var(--line);
+    background:radial-gradient(ellipse at 50% -20%,rgba(255,0,85,.2),transparent 62%);
+  }
+  .hero-inner{padding:44px 24px 38px}
+  .badge{
+    display:inline-block;padding:5px 11px;border-radius:999px;
+    border:1px solid rgba(255,0,85,.4);background:rgba(255,0,85,.1);
+    color:var(--primary);font-size:11px;font-weight:800;
+    text-transform:uppercase;letter-spacing:.14em;font-family:ui-monospace,Menlo,monospace;
+  }
+  .hero h1{
+    margin-top:16px;font-size:clamp(34px,6vw,58px);font-weight:900;
+    text-transform:uppercase;letter-spacing:-.03em;line-height:.95;
+  }
+  .hl{color:var(--primary);text-shadow:0 0 28px rgba(255,0,85,.55)}
+  .lede{margin-top:14px;max-width:560px;color:var(--muted);font-size:15px;line-height:1.55}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(90px,1fr));gap:10px;max-width:560px;margin-top:28px}
+  .stat{border:1px solid var(--line);background:rgba(11,9,24,.7);border-radius:12px;padding:12px}
+  .stat .ic{color:var(--accent);font-size:12px}
+  .stat b{display:block;margin-top:4px;font-size:21px;font-weight:900}
+  .stat small{color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.12em}
+
+  .section-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;padding-top:32px}
+  .section-head h2,.view h2{font-size:22px;font-weight:900}
+  .section-head p{margin:5px 0 0;font-size:13px}
+  .filters{display:flex;flex-wrap:wrap;gap:6px}
+  .filter{
+    padding:7px 10px;border-radius:9px;background:#141126;color:var(--muted);
+    font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;
+  }
+  .filter.active{background:var(--primary);color:#fff}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:18px}
+  .card{
+    text-align:left;border:1px solid var(--line);background:var(--card);
+    border-radius:13px;padding:14px;transition:.15s;display:block;width:100%;
+  }
+  .card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .card-top{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    font-family:ui-monospace,Menlo,monospace;font-size:10px;font-weight:800;
+    text-transform:uppercase;letter-spacing:.08em;
+  }
+  .stage-tag{color:var(--muted)}
+  .tier{color:var(--accent)}
+  .card-name{margin-top:9px;font-size:14px;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card-foot{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:999px;display:inline-block;flex-shrink:0}
+
+  .cta{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+    border:1px solid var(--line);background:var(--card);border-radius:16px;padding:20px;margin:36px 0;
+  }
+  .cta h3{font-size:16px}
+  .cta p{margin:5px 0 0;font-size:13px}
+
+  /* ================= SANDBOX PLAY ================= */
+  .play-wrap{padding:20px 24px 36px;max-width:1040px;width:100%;margin:0 auto}
+  .play-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .play-title{text-align:center;min-width:0}
+  .play-title > div:first-child{font-weight:900;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .play-btns{display:flex;gap:8px;align-items:center}
+  .mode-pill{
+    display:inline-block;padding:2px 8px;border-radius:999px;
+    background:rgba(0,245,255,.12);border:1px solid rgba(0,245,255,.35);
+    color:var(--accent);font-size:10px;font-weight:800;text-transform:uppercase;
+    letter-spacing:.08em;margin-left:6px;font-family:ui-monospace,Menlo,monospace;
+  }
+  .sb-progress{height:6px;border-radius:999px;background:#141126;overflow:hidden;margin-top:14px}
+  .sb-progress > div{height:100%;width:0;border-radius:999px;background:var(--accent);transition:width .08s linear}
+  .canvas-stage{
+    position:relative;margin-top:14px;border:1px solid var(--line);border-radius:16px;
+    overflow:hidden;background:#000;
+  }
+  #gameCanvas{display:block;width:100%;height:auto;touch-action:none}
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:14px;text-align:center;padding:20px;
+    background:rgba(4,3,10,.86);backdrop-filter:blur(4px);
+  }
+  .overlay h2{font-size:clamp(24px,4vw,34px);font-weight:900;text-transform:uppercase;letter-spacing:-.02em}
+  .overlay p{margin:0;font-size:13px}
+  .hint{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+
+  /* ================= EDITOR ================= */
+  .ed-wrap{padding:24px;max-width:1280px;width:100%;margin:0 auto}
+  .ed-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+  .ed-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .input{
+    background:var(--card);border:1px solid var(--line);border-radius:9px;
+    padding:8px 11px;color:var(--text);font-size:13px;outline:none;
+  }
+  .input:focus{border-color:var(--primary)}
+  .input.name{width:170px}
+  .palette{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+  .tool{
+    display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:9px;
+    border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:800;color:var(--muted);
+  }
+  .tool.active{border-color:var(--accent);color:var(--text);background:#141126;box-shadow:0 0 12px rgba(0,245,255,.15)}
+  .tool .g{font-size:13px}
+  .ed-scroll{
+    margin-top:14px;border:1px solid var(--line);border-radius:14px;
+    background:var(--card);padding:8px;overflow-x:auto;
+  }
+  #edCanvas{display:block;cursor:crosshair;touch-action:none}
+  .saved{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{
+    display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);
+    border-radius:9px;padding:8px 11px;font-size:12px;
+  }
+  .chip.on{border-color:var(--primary);background:rgba(255,0,85,.1)}
+  .chip .name{font-weight:700;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip .del{color:var(--muted);font-size:12px}
+  .chip .del:hover{color:var(--primary)}
+  .empty{font-size:13px;color:var(--muted);margin-top:10px}
+
+  /* ================= UNITY GD LITE WEBGL ================= */
+  .gd-head{
+    padding:14px 24px;background:rgba(4,3,10,.95);
+    border-bottom:1px solid var(--primary);display:flex;
+    justify-content:space-between;align-items:center;gap:12px;flex-shrink:0;
+  }
+  #viewport-geodash{
+    flex:1;width:100%;position:relative;overflow:hidden;
+    background-image:linear-gradient(rgb(0,0,0),rgb(0,102,255));
+    min-height:400px;
+  }
+  #gameContainer{width:100%;height:100%}
+  #gameContainer canvas{width:100%;height:100%;display:block}
+  #gd-launch-cover{
+    position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;
+    background:radial-gradient(circle at center,rgba(0,70,180,.35),rgba(4,3,10,.95));
+  }
+  #loader{
+    position:absolute;inset:0;z-index:5;display:none;flex-direction:column;
+    align-items:center;justify-content:center;gap:18px;
+    background-image:linear-gradient(rgb(0,0,0),rgb(0,102,255));
+  }
+  #loader .logo{max-width:80%;max-height:45vh;display:block}
+  #loader .progress{position:relative;width:min(436px,85%);height:36px;display:none}
+  #loader .posfull,#loader .posbox{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  #loader .posfull{top:6px;z-index:1}
+  #loader .posbox{z-index:2}
+  #loader .full{width:97%;transform-origin:top left}
+  #loader .box_process{width:100%}
+  #gd-error{color:#ffd0d9;font-size:13px;max-width:440px;text-align:center;padding:0 16px}
+
+  /* ================= ONLINE WEB BROWSER ================= */
+  #view-browser{height:100%;overflow:hidden}
+  .br-tabs{
+    display:flex;align-items:center;gap:4px;padding:8px 12px 0;
+    background:#05040e;border-bottom:1px solid var(--line);overflow-x:auto;flex-shrink:0;
+  }
+  .br-tab{
+    display:flex;align-items:center;gap:8px;max-width:220px;min-width:118px;
+    padding:8px 11px;border-radius:10px 10px 0 0;border:1px solid transparent;border-bottom:none;
+    background:rgba(255,255,255,.03);color:var(--muted);font-size:12px;font-weight:700;
+    transition:.12s;flex-shrink:0;
+  }
+  .br-tab:hover{background:rgba(255,255,255,.06);color:var(--text)}
+  .br-tab.active{
+    background:var(--card);border-color:var(--line);color:var(--text);
+    box-shadow:inset 0 2px 0 var(--accent);
+  }
+  .br-tab-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+  .br-tab-close{
+    width:18px;height:18px;border-radius:5px;display:grid;place-items:center;
+    font-size:11px;color:var(--muted);flex-shrink:0;
+  }
+  .br-tab-close:hover{background:rgba(255,0,85,.2);color:var(--primary)}
+  .br-tab-add{
+    width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
+    color:var(--muted);font-size:16px;font-weight:800;margin:0 0 4px 2px;flex-shrink:0;
+  }
+  .br-tab-add:hover{background:rgba(0,245,255,.12);color:var(--accent)}
+
+  .br-bar{
+    display:flex;align-items:center;gap:6px;padding:9px 12px;
+    background:var(--card);border-bottom:1px solid var(--line);flex-shrink:0;flex-wrap:wrap;
+  }
+  .br-icon{
+    width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);
+    color:var(--text);font-size:14px;font-weight:800;transition:.12s;flex-shrink:0;
+  }
+  .br-icon:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .br-icon:disabled{opacity:.3;cursor:not-allowed}
+  .br-icon.starred{color:var(--yellow);border-color:rgba(255,238,85,.5);background:rgba(255,238,85,.08)}
+
+  .br-mode-toggle{
+    display:inline-flex;align-items:center;gap:5px;padding:0 10px;height:34px;border-radius:9px;
+    background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);
+    color:var(--green);font-size:10px;font-weight:900;letter-spacing:.06em;
+    font-family:ui-monospace,Menlo,monospace;text-transform:uppercase;flex-shrink:0;
+    transition:.12s;
+  }
+  .br-mode-toggle.offline{
+    background:rgba(255,170,0,.1);border-color:rgba(255,170,0,.4);color:#ffb84d;
+  }
+  .br-url-wrap{flex:1;min-width:170px;display:flex;gap:6px}
+  .br-url{
+    flex:1;min-width:0;padding:8px 13px;border-radius:9px;
+    background:#05040d;border:1px solid var(--line);color:var(--text);
+    font-size:13px;outline:none;user-select:text;
+    font-family:ui-monospace,Menlo,monospace;
+  }
+  .br-url:focus{border-color:var(--accent)}
+
+  .br-bmbar{
+    display:flex;align-items:center;gap:6px;padding:6px 12px;
+    background:#070513;border-bottom:1px solid var(--line);overflow-x:auto;flex-shrink:0;
+  }
+  .br-bmchip{
+    display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;
+    background:rgba(255,255,255,.035);border:1px solid transparent;
+    color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0;
+  }
+  .br-bmchip:hover{color:var(--text);border-color:var(--line);background:rgba(255,255,255,.07)}
+  .br-bmchip.sp:hover{border-color:rgba(29,185,84,.5);color:#7ef0a6}
+  .br-bmchip.yt:hover{border-color:rgba(255,0,51,.5);color:#ff8ea1}
+
+  .br-viewport{flex:1;min-height:0;position:relative;background:var(--bg)}
+  #brPage{
+    position:absolute;inset:0;overflow-y:auto;padding:28px 24px 44px;
+    background:radial-gradient(ellipse at 50% -10%,rgba(0,245,255,.09),transparent 52%),var(--bg);
+    user-select:text;
+  }
+  #brFrames{position:absolute;inset:0;pointer-events:none}
+  .br-frame-slot{
+    position:absolute;inset:0;display:flex;flex-direction:column;background:#0a0a0f;pointer-events:auto;
+  }
+  .br-frame-slot iframe{flex:1;width:100%;height:100%;border:none;background:#090910;display:block}
+  .br-frame-slot.light iframe{background:#fff}
+  .br-ext-banner{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:6px 12px;background:#110d24;border-bottom:1px solid var(--line);
+    font-size:11px;color:var(--muted);flex-shrink:0;flex-wrap:wrap;
+  }
+  .br-ext-banner strong{color:var(--text)}
+  .br-ext-actions{display:flex;align-items:center;gap:6px}
+
+  .br-inner{width:100%;max-width:920px;margin:0 auto}
+  .br-hero{text-align:center;padding:10px 0 20px}
+  .br-hero h2{font-size:30px;font-weight:900;letter-spacing:-.02em}
+  .br-hero h2 span{color:var(--accent)}
+  .br-hero p{margin:8px 0 0;font-size:13px;color:var(--muted)}
+  .br-search-row{display:flex;gap:8px;margin:0 auto 14px;max-width:720px;flex-wrap:wrap}
+  .br-search-row input{
+    flex:1;min-width:200px;padding:13px 16px;border-radius:12px;background:var(--card);
+    border:1px solid var(--line);color:var(--text);font-size:14px;outline:none;
+  }
+  .br-search-row input:focus{border-color:var(--accent)}
+  .br-quick-btns{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+
+  .br-sec{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin:22px 0 10px;font-size:11px;font-weight:800;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--muted);
+  }
+  .br-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .br-tile{
+    position:relative;display:flex;align-items:center;gap:11px;text-align:left;
+    padding:13px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card);transition:.15s;width:100%;
+  }
+  .br-tile:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .br-tile.sp-tile:hover{border-color:var(--spotify)}
+  .br-tile.yt-tile:hover{border-color:var(--youtube)}
+  .br-tile-ic{
+    width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:rgba(0,245,255,.1);color:var(--accent);font-size:16px;flex-shrink:0;
+  }
+  .br-tile-ic.sp{background:rgba(29,185,84,.16);color:#6af29a}
+  .br-tile-ic.yt{background:rgba(255,0,51,.16);color:#ff6b84}
+  .br-tile-meta{min-width:0;flex:1}
+  .br-tile-name{font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .br-tile-sub{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;font-family:ui-monospace,Menlo,monospace}
+  .br-tile-del{
+    position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:5px;
+    font-size:10px;color:var(--muted);display:none;place-items:center;
+  }
+  .br-tile:hover .br-tile-del{display:grid}
+  .br-tile-del:hover{background:rgba(255,0,85,.22);color:var(--primary)}
+
+  .br-panel{
+    border:1px solid var(--line);background:var(--card);border-radius:14px;
+    padding:20px;margin-top:14px;line-height:1.6;font-size:14px;
+  }
+  .br-panel h3{font-size:18px;margin-bottom:8px;color:var(--text)}
+  .br-panel p{margin:0 0 12px;color:#d6d4ea}
+  .br-panel ul{margin:0 0 12px 18px;padding:0;color:#d6d4ea}
+  .br-panel li{margin-bottom:5px}
+  .br-code{
+    display:block;padding:12px 14px;border-radius:10px;background:#05040d;
+    border:1px solid var(--line);font-family:ui-monospace,Menlo,monospace;
+    font-size:12px;color:#9ef6ff;white-space:pre-wrap;overflow-x:auto;margin:10px 0;
+  }
+  .br-tag{
+    display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;
+    font-weight:800;text-transform:uppercase;letter-spacing:.06em;
+    background:rgba(255,0,85,.14);color:#ff6b9b;border:1px solid rgba(255,0,85,.3);
+    margin-right:6px;margin-bottom:6px;font-family:ui-monospace,Menlo,monospace;
+  }
+  .br-result{
+    display:block;width:100%;text-align:left;padding:14px 16px;
+    border-radius:12px;border:1px solid var(--line);background:var(--card);
+    margin-bottom:10px;transition:.12s;
+  }
+  .br-result:hover{border-color:var(--accent)}
+  .br-result-url{font-size:11px;color:var(--green);font-family:ui-monospace,Menlo,monospace}
+  .br-result-title{font-size:15px;font-weight:800;color:var(--accent);margin:3px 0}
+  .br-result-desc{font-size:12px;color:var(--muted);line-height:1.45}
+
+  /* Spotify & YouTube Players */
+  .media-hero{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:18px 20px;border-radius:16px;border:1px solid var(--line);background:var(--card);
+  }
+  .media-hero.sp{border-color:rgba(29,185,84,.45);background:linear-gradient(135deg,rgba(29,185,84,.16),var(--card) 60%)}
+  .media-hero.yt{border-color:rgba(255,0,51,.45);background:linear-gradient(135deg,rgba(255,0,51,.15),var(--card) 60%)}
+  .media-input-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .media-input-bar input{flex:1;min-width:210px}
+  .sp-frame-wrap{
+    margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid rgba(29,185,84,.35);
+    background:#0d0d12;min-width:280px;
+  }
+  .sp-frame-wrap iframe{width:100%;height:352px;border:none;display:block;border-radius:12px}
+  .yt-frame-wrap{
+    margin-top:14px;position:relative;width:100%;padding-top:56.25%;
+    border-radius:14px;overflow:hidden;border:1px solid rgba(255,0,51,.35);background:#000;
+  }
+  .yt-frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:none;display:block}
+  .media-msg{font-size:12px;margin-top:8px;color:#ffd0d9}
+  .media-msg.ok{color:#7ef0a6}
+
+  /* Arcade / Utilities */
+  .br-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+  .calc-screen{
+    background:#05040d;border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;font-family:ui-monospace,Menlo,monospace;font-size:20px;
+    font-weight:800;text-align:right;min-height:48px;margin-bottom:10px;overflow-x:auto;
+  }
+  .calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .calc-btn{
+    padding:11px 6px;border-radius:9px;background:var(--card2);border:1px solid var(--line);
+    font-weight:800;font-size:14px;transition:.1s;
+  }
+  .calc-btn:hover{border-color:var(--accent)}
+  .calc-btn.op{color:var(--accent)}
+  .calc-btn.eq{background:var(--primary);border-color:var(--primary);color:#fff}
+  .react-box{
+    height:150px;border-radius:12px;border:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:6px;text-align:center;font-weight:900;font-size:16px;cursor:pointer;
+    background:#17122b;transition:background .1s;user-select:none;
+  }
+  .react-box.wait{background:#7f1d1d}
+  .react-box.go{background:#15803d}
+
+  /* Notes & Builder */
+  .br-notes-layout{display:grid;grid-template-columns:220px 1fr;gap:14px;margin-top:14px}
+  .br-note-list{display:flex;flex-direction:column;gap:6px}
+  .br-note-item{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    padding:9px 11px;border-radius:9px;border:1px solid var(--line);
+    background:var(--card);text-align:left;font-size:12px;font-weight:700;
+  }
+  .br-note-item.active{border-color:var(--accent);background:var(--card2)}
+  .br-textarea{
+    width:100%;min-height:240px;padding:12px 14px;border-radius:10px;
+    background:#05040d;border:1px solid var(--line);color:var(--text);
+    font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.5;
+    outline:none;resize:vertical;
+  }
+  .br-textarea:focus{border-color:var(--accent)}
+  .br-paint-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+  .swatch{width:24px;height:24px;border-radius:6px;border:2px solid transparent}
+  .swatch.active{border-color:#fff;transform:scale(1.1)}
+  #brPaintCanvas{
+    display:block;width:100%;max-width:780px;height:auto;border-radius:10px;
+    border:1px solid var(--line);background:#0c0a18;cursor:crosshair;touch-action:none;
+  }
+
+  .br-status{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:6px 12px;background:#05040e;border-top:1px solid var(--line);
+    font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;
+    flex-shrink:0;user-select:text;
+  }
+
+  /* ================= LIVE ROOM CHAT ================= */
+  .chat-head{
+    padding:18px 24px;border-bottom:1px solid var(--line);
+    background:rgba(11,9,24,.7);display:flex;flex-wrap:wrap;
+    justify-content:space-between;align-items:center;gap:12px;flex-shrink:0;
+  }
+  .chat-connect{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #chat-messages{
+    flex:1;overflow-y:auto;padding:22px 24px;display:flex;flex-direction:column;gap:10px;
+  }
+  .msg{
+    font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.45;
+    padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.025);
+    border:1px solid var(--line);user-select:text;max-width:780px;
+  }
+  .msg.sys{border-color:rgba(34,197,94,.28);background:rgba(34,197,94,.06)}
+  .msg-card{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 14px;border-radius:12px;border:1px solid var(--accent);
+    background:rgba(0,245,255,.07);max-width:460px;
+  }
+  .chat-bar{
+    padding:16px 24px;border-top:1px solid var(--line);
+    background:rgba(11,9,24,.7);display:flex;gap:10px;flex-shrink:0;
+  }
+  .chat-bar input{
+    flex:1;padding:12px 14px;border-radius:10px;background:#05040d;
+    border:1px solid var(--line);color:#fff;font-size:14px;outline:none;
+  }
+  .chat-bar input:focus{border-color:var(--primary)}
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width:820px){
+    #main-app{flex-direction:column}
+    .sidebar{width:100%;border-right:none;border-bottom:1px solid var(--line)}
+    .sb-head{padding:12px 16px}
+    .user-box,.sb-foot{display:none}
+    .sb-nav{flex-direction:row;overflow-x:auto;padding:8px 12px}
+    .navbtn{width:auto;white-space:nowrap;padding:8px 12px;font-size:12px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .key-box{margin-top:8px}
+    .br-notes-layout{grid-template-columns:1fr}
+    .br-status{flex-direction:column;align-items:flex-start;gap:2px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== ENTRY SCREEN ==================== -->
+<div id="join-screen">
+  <div class="join-card">
+    <div class="join-logo"><i></i></div>
+    <h1>GeoDash <span>Pro</span></h1>
+    <p class="join-sub">50 Sandbox Stages · Duo Portals · Online Browser · Spotify · YouTube · GD Lite</p>
+
+    <input id="player-name" class="field" value="Dasher_Pro" placeholder="Set Username" />
+
+    <div class="join-row">
+      <button class="btn purple full" id="bootHostBtn">🏠 Host Room</button>
+      <button class="btn primary full" id="bootJoinBtn">🔗 Join Room</button>
+    </div>
+
+    <input id="connection-code-input" class="field" placeholder="Paste Host Key Here (if joining)" />
+
+    <div style="margin-top:12px">
+      <button class="btn ghost full" id="bootSoloBtn">▶ Play Solo (Skip Room Setup)</button>
+    </div>
+
+    <p class="join-note">🌐 <strong>Online Web Browser Included:</strong> Stream <strong>Spotify</strong> &amp; <strong>YouTube</strong> embeds, browse embeddable sites like Wikipedia, and keep offline <code>geo://</code> tools available anytime. Music keeps playing in the background when you open stages!</p>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="main-app" hidden>
+  <aside class="sidebar">
+    <div class="sb-head">
+      <button class="brand" data-nav="menu">
+        <span class="brand-mark"><i></i></span>
+        <span class="brand-text">Geo<b>Dash</b></span>
+      </button>
+
+      <div class="user-box" id="user-info"></div>
+
+      <div class="key-box" id="host-key-container" hidden>
+        <span class="small muted">Your Host Key:</span>
+        <div class="key-row">
+          <input id="generated-host-key" readonly />
+          <button class="btn primary sm" id="copyKeyBtn" title="Copy Host Key">COPY</button>
+        </div>
+      </div>
+
+      <div class="mesh-status" id="mesh-status">Solo mode</div>
+    </div>
+
+    <nav class="sb-nav">
+      <button class="navbtn active" data-nav="menu"><span>🎮 50 Stages</span></button>
+      <button class="navbtn" data-nav="editor"><span>🛠️ Level Editor</span></button>
+      <button class="navbtn" data-nav="gdlite"><span>🔥 GD Lite WebGL</span></button>
+      <button class="navbtn" data-nav="browser"><span>🌐 Web Browser</span></button>
+      <button class="navbtn" data-nav="chat"><span>💬 Live Room Chat</span><span class="unread-dot" id="unreadBadge" hidden>0</span></button>
+    </nav>
+
+    <div class="sb-foot">
+      <button class="btn ghost sm full" id="openJoinAgainBtn">↻ Switch Room Mode</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ============ MENU ============ -->
+    <section id="view-menu" class="view">
+      <div class="hero">
+        <div class="wrap hero-inner">
+          <span class="badge">Unified Sandbox Engine</span>
+          <h1>Geometry<br />Dash <span class="hl">Sandbox</span></h1>
+          <p class="lede">Fifty hand-tuned stages across cube, ship, wave, and dual physics — plus a level editor, GD Lite WebGL, a tabbed online Web Browser with Spotify &amp; YouTube, and PeerJS room chat.</p>
+          <div class="actions">
+            <button class="btn primary" id="playFirst">▶ Play Stage 1</button>
+            <button class="btn ghost" data-nav="editor">✎ Open Editor</button>
+            <button class="btn ghost" data-nav="browser">🌐 Web Browser</button>
+            <button class="btn spotify" id="quickSpotifyBtn">🎵 Spotify</button>
+            <button class="btn youtube" id="quickYoutubeBtn">▶ YouTube</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="ic">▤</span><b>50</b><small>Stages</small></div>
+            <div class="stat"><span class="ic">◐</span><b>4</b><small>Modes + Duo</small></div>
+            <div class="stat"><span class="ic">♪</span><b>Live</b><small>Spotify + YT</small></div>
+            <div class="stat"><span class="ic">🌐</span><b>Web</b><small>Tabbed Browser</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Select a stage</h2>
+            <p class="muted">Space, Up, W, click or tap to jump — hold to fly in ship and wave.</p>
+          </div>
+          <div class="filters" id="filters"></div>
+        </div>
+        <div class="grid" id="levelGrid"></div>
+
+        <section id="customSection" hidden>
+          <h2 class="mt">Your custom levels</h2>
+          <div class="grid" id="customList"></div>
+        </section>
+
+        <div class="cta">
+          <div>
+            <h3>Got a better idea?</h3>
+            <p class="muted">Paint spikes, blocks, orbs, mode portals, and duo portals — test instantly or share to your PeerJS room.</p>
+          </div>
+          <button class="btn accent" data-nav="editor">Build a level →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SANDBOX PLAY ============ -->
+    <section id="view-play" class="view" hidden>
+      <div class="play-wrap">
+        <div class="play-top">
+          <button class="btn ghost sm" data-nav="menu">← Levels</button>
+          <div class="play-title">
+            <div><span id="playTitle">Level</span><span class="mode-pill" id="playModeBadge">CUBE</span></div>
+            <div class="muted small" id="playMeta"></div>
+          </div>
+          <div class="play-btns">
+            <button class="btn ghost sm" id="sharePlayingBtn" hidden>📤 Share</button>
+            <button class="btn ghost sm" id="retryBtn">↻ Retry</button>
+          </div>
+        </div>
+
+        <div class="sb-progress"><div id="progressBar"></div></div>
+
+        <div class="canvas-stage">
+          <canvas id="gameCanvas" width="960" height="480"></canvas>
+          <div class="overlay" id="overlay" hidden>
+            <div>
+              <h2 id="ovTitle">Crashed</h2>
+              <p class="muted" id="ovSub"></p>
+            </div>
+            <div class="actions center">
+              <button class="btn primary" id="ovRetry">↻ Try again</button>
+              <button class="btn accent" id="ovNext" hidden>Next stage →</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="hint">Space / ArrowUp / W / click to jump — hold to fly in ship &amp; wave. Dual portals flip a mirrored second icon. R restarts.</p>
+      </div>
+    </section>
+
+    <!-- ============ EDITOR ============ -->
+    <section id="view-editor" class="view" hidden>
+      <div class="ed-wrap">
+        <div class="ed-head">
+          <div>
+            <h2>Level editor</h2>
+            <p class="muted small">12 rows × 130 columns. Row 12 sits on the floor — drag to paint. Includes Duo &amp; Single portals.</p>
+          </div>
+          <div class="ed-actions">
+            <input id="levelName" class="input name" value="My Level" placeholder="Level name" />
+            <select id="edMode" class="input" title="Starting mode">
+              <option value="cube">Start: Cube</option>
+              <option value="ship">Start: Ship</option>
+              <option value="wave">Start: Wave</option>
+            </select>
+            <button class="btn ghost sm" id="saveBtn">💾 Save</button>
+            <button class="btn ghost sm" id="newBtn">＋ New</button>
+            <button class="btn ghost sm" id="shareEdBtn">📤 Share</button>
+            <button class="btn green sm" id="testBtn">▶ Test</button>
+          </div>
+        </div>
+
+        <div class="palette" id="palette"></div>
+        <div class="ed-scroll"><canvas id="edCanvas"></canvas></div>
+
+        <h2 class="mt">Saved levels</h2>
+        <div class="saved" id="savedList"></div>
+        <p class="empty" id="savedEmpty">Nothing saved yet — paint something and hit Save.</p>
+      </div>
+    </section>
+
+    <!-- ============ UNITY GD LITE ============ -->
+    <section id="view-gdlite" class="view" hidden>
+      <div class="gd-head">
+        <div>
+          <h3>Geometry Dash Lite (Unity WebGL)</h3>
+          <p class="muted small">External WebGL build streamed from rawcdn.githack.com (requires internet)</p>
+        </div>
+        <div class="play-btns">
+          <button class="btn primary sm" id="gdLaunchBtn">Launch Game</button>
+          <button class="btn ghost sm" data-nav="menu">← Back to Sandbox</button>
+        </div>
+      </div>
+
+      <div id="viewport-geodash">
+        <div id="gameContainer"></div>
+        <div id="gd-launch-cover">
+          <h2 style="font-size:28px;font-weight:900">Ready to Stream GD Lite</h2>
+          <p class="muted small" style="max-width:440px">Click launch below to load the Unity WebGL build on demand so the sandbox stays fast until you want it.</p>
+          <button class="btn primary" id="gdLaunchOverlayBtn">▶ Launch Geometry Dash Lite</button>
+        </div>
+        <div id="loader">
+          <img class="logo" src="https://rawcdn.githack.com/genizy/google-class/main/gdlite/image/loading.png?v=1" alt="Geometry Dash Lite" />
+          <div class="progress">
+            <div class="posfull"><img class="full" src="https://rawcdn.githack.com/genizy/google-class/main/gdlite/image/process_bar_back.png" alt="" /></div>
+            <div class="posbox"><img class="box_process" src="https://rawcdn.githack.com/genizy/google-class/main/gdlite/image/process_bar_front.png" alt="" /></div>
+          </div>
+          <p id="gd-error"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ONLINE WEB BROWSER ============ -->
+    <section id="view-browser" class="view" hidden>
+      <div class="br-tabs" id="brTabBar"></div>
+
+      <div class="br-bar">
+        <button class="br-icon" id="brBackBtn" title="Back">←</button>
+        <button class="br-icon" id="brFwdBtn" title="Forward">→</button>
+        <button class="br-icon" id="brReloadBtn" title="Reload">↻</button>
+        <button class="br-icon" id="brHomeBtn" title="Home">⌂</button>
+
+        <button class="br-mode-toggle" id="brModeToggle" title="Click to toggle Online / Offline mode">● Online</button>
+
+        <div class="br-url-wrap">
+          <input id="brUrlInput" class="br-url" type="text" placeholder="Enter URL, paste Spotify/YouTube link, search, or geo://..." autocomplete="off" spellcheck="false" />
+          <button class="btn accent sm" id="brGoBtn">Go</button>
+        </div>
+
+        <button class="br-icon" id="brStarBtn" title="Bookmark this page">☆</button>
+        <button class="br-icon" id="brOpenExtBtn" title="Open current web page in a real browser tab (for blocked sites)" disabled>↗</button>
+      </div>
+
+      <div class="br-bmbar" id="brBmBar"></div>
+
+      <div class="br-viewport">
+        <div id="brPage"></div>
+        <div id="brFrames"></div>
+      </div>
+
+      <div class="br-status">
+        <span id="brStatusText">Online mode · Ready</span>
+        <span>Paste any Spotify / YouTube / https:// link · geo:// tools work offline</span>
+      </div>
+    </section>
+
+    <!-- ============ LIVE ROOM CHAT ============ -->
+    <section id="view-chat" class="view" hidden>
+      <div class="chat-head">
+        <div>
+          <h2>💬 Live Room Chat</h2>
+          <p class="muted small">Direct WebRTC PeerJS connection — messages and shared levels stay peer-to-peer.</p>
+        </div>
+        <div class="chat-connect">
+          <button class="btn purple sm" id="chatQuickHostBtn">Host New Room</button>
+          <input id="chatQuickKey" class="input" style="width:170px" placeholder="Host key..." />
+          <button class="btn accent sm" id="chatQuickJoinBtn">Join</button>
+        </div>
+      </div>
+
+      <div id="chat-messages"></div>
+
+      <div class="chat-bar">
+        <input id="chat-input" placeholder="Type a message to the room..." />
+        <button class="btn primary" id="sendChatBtn">Send</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* =========================================================
+   LEVEL DATA
+   ========================================================= */
+const CELL = 40;
+const ROWS = 12;
+const VIEW_W = 960;
+const VIEW_H = ROWS * CELL;
+const MODE_LABEL = { cube: "Cube", ship: "Ship", wave: "Wave" };
+
+const TIERS = [
+  { key: "easy", label: "Easy", emoji: "🌱" },
+  { key: "normal", label: "Normal", emoji: "⚡" },
+  { key: "hard", label: "Hard", emoji: "🔥" },
+  { key: "harder", label: "Harder", emoji: "💀" },
+  { key: "demon", label: "Demon", emoji: "👹" },
+];
+const DIFFICULTIES = [{ key: "all", label: "All stages", emoji: "✦" }].concat(TIERS);
+
+const TITLES = [
+  "Stereo Madness X", "Back On Track Neo", "Polargeist Prime", "Dry Out Horizon", "Base After Base Ultra",
+  "Cant Let Go Infinite", "Jumper Resurrection", "Time Machine Nexus", "Cycles Redux", "XStep Hyper",
+  "Clutterfunk Evolution", "Theory of Everything V3", "Electroman Blast", "Clubstep Nightmare", "Electrodynamix Core",
+  "Hexagon Force Dual", "Blast Processing Pro", "Theory of Everything 2", "Geometrical Dominator", "Deadlocked Madness",
+  "Fingerdash Catalyst", "Dash Overload", "Trench Escape", "Inferno Pit", "Gridlock Sensation",
+  "Catacomb Descent", "Phantasm Void", "Quantum Shift", "Midnight Gateway", "Neon Fortress",
+  "Chroma Corridor", "Subzero Abyss", "Overdrive Run", "Sonic Wavelet", "Bloodbath Mini",
+  "Artificial Ascent", "Digital Precision", "Limbo Pattern", "Kenos Rift", "Yatagarasu Legacy",
+  "Tartarus Abyss", "Zodiac Helix", "Firework Spark", "Oblivion Gate", "Slaughterhouse Row",
+  "Acheron Core", "Silent Clubstep II", "Avernus Peak", "Tidal Wave Ultimate", "The Golden Vault",
+];
+
+const COLORS = ["#ff0055", "#00f5ff", "#a855f7", "#eab308", "#22c55e", "#ff8a00", "#ff00d4", "#5b7cff"];
+const E = ".".repeat(ROWS);
+
+function col(cells) {
+  const a = Array(ROWS).fill(".");
+  Object.keys(cells).forEach((k) => { a[Number(k)] = cells[k]; });
+  return a.join("");
+}
+const flat = (n) => Array(n).fill(E);
+function slab(from, to) {
+  const a = Array(ROWS).fill(".");
+  for (let r = from; r <= to; r++) a[r] = "B";
+  return a.join("");
+}
+
+const cubeEasy = [
+  () => [E, E, col({ 11: "S" }), E, E, E],
+  () => [E, col({ 11: "S" }), col({ 11: "S" }), E, E, E],
+  () => [E, E, col({ 10: "B" }), col({ 10: "B" }), E, E, E],
+  () => [E, col({ 10: "B" }), E, E, col({ 10: "B" }), E, E, E],
+  () => [E, E, col({ 11: "S" }), E, E, col({ 10: "B" }), E, E, E],
+];
+const cubeHard = [
+  () => [E, E, col({ 10: "B", 11: "B" }), E, E, E],
+  () => [E, col({ 11: "S" }), E, E, col({ 7: "O" }), E, E, col({ 11: "S" }), E, E],
+  () => [E, col({ 10: "S", 11: "B" }), E, E, E, E],
+  () => [E, col({ 11: "S" }), col({ 11: "S" }), col({ 11: "S" }), E, E, E, E],
+  () => [E, col({ 10: "B", 11: "B" }), E, E, col({ 10: "B", 11: "B" }), E, E, E],
+  () => [E, E, col({ 9: "O" }), E, col({ 11: "S" }), E, E, E],
+];
+const shipEasy = [
+  () => [E, E, E, E, slab(0, 2), slab(0, 2), slab(0, 2), E, E, E, slab(9, 11), slab(9, 11), slab(9, 11), E, E, E, E],
+  () => [E, E, E, E, slab(0, 4), slab(0, 4), E, E, E, E, slab(7, 11), slab(7, 11), E, E, E, E],
+];
+const shipHard = [
+  () => [E, E, E, E, slab(0, 5), slab(0, 5), slab(0, 5), E, E, E, E, slab(6, 11), slab(6, 11), slab(6, 11), E, E, E, E],
+  () => [E, E, E, E, slab(0, 3), slab(0, 3), E, E, E, E, slab(8, 11), slab(8, 11), E, E, E, E, slab(0, 3), slab(0, 3), E, E, E, E],
+];
+const waveEasy = [
+  () => [E, E, E, E, E, E, E, E, slab(0, 4), E, E, E, E, E, E, E, E, slab(7, 11), E, E, E, E, E, E, E, E],
+  () => [E, E, E, E, E, E, E, E, slab(0, 5), E, E, E, E, E, E, E, E, slab(6, 11), E, E, E, E, E, E, E, E],
+];
+const waveHard = [
+  () => [E, E, E, E, E, E, E, E, slab(0, 5), slab(0, 5), E, E, E, E, E, E, E, E, slab(6, 11), slab(6, 11), E, E, E, E, E, E, E, E],
+  () => [E, E, E, E, E, E, E, E, slab(0, 6), E, E, E, E, E, E, E, E, slab(5, 11), E, E, E, E, E, E, E, E, slab(0, 6), E, E, E, E, E, E, E, E],
+];
+const CHUNKS = {
+  cube: { easy: cubeEasy, hard: cubeHard },
+  ship: { easy: shipEasy, hard: shipHard },
+  wave: { easy: waveEasy, hard: waveHard },
+};
+
+function mulberry32(seed) {
+  return function () {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function buildLevel(index) {
+  const i = index + 1;
+  const tierIndex = Math.floor(index / 10);
+  const tier = TIERS[tierIndex];
+  const rng = mulberry32(9001 + i * 131);
+  const mode = ["cube", "cube", "ship", "cube", "wave"][index % 5];
+  const speed = 330 + index * 3;
+  const chunkCount = 7 + tierIndex * 2;
+  const gap = mode === "cube" ? 4 : 6;
+  const lib = CHUNKS[mode];
+  const pool = tierIndex >= 2 ? lib.easy.concat(lib.hard) : lib.easy;
+
+  const columns = [];
+  columns.push.apply(columns, flat(mode === "cube" ? 10 : 14));
+  columns.push.apply(columns, lib.easy[0]());
+  columns.push.apply(columns, flat(gap));
+  for (let c = 1; c < chunkCount; c++) {
+    const pick = pool[Math.floor(rng() * pool.length)];
+    columns.push.apply(columns, pick());
+    columns.push.apply(columns, flat(gap));
+  }
+  columns.push.apply(columns, flat(10));
+
+  return {
+    id: i,
+    name: TITLES[index],
+    tier: tier.key,
+    tierLabel: tier.label,
+    tierEmoji: tier.emoji,
+    mode: mode,
+    speed: speed,
+    color: COLORS[index % COLORS.length],
+    columns: columns,
+  };
+}
+
+const LEVELS = Array.from({ length: 50 }, (_, i) => buildLevel(i));
+const getLevel = (id) => LEVELS.find((l) => l.id === Number(id)) || null;
+
+/* =========================================================
+   SANDBOX GAME ENGINE (CUBE / SHIP / WAVE / DUO)
+   ========================================================= */
+const P = 32;
+const GRAV = 2900;
+const JUMP = -790;
+const PORTAL_MODE = { c: "cube", s: "ship", w: "wave" };
+const PORTAL_COLOR = { c: "#00ffff", s: "#ff8800", w: "#d800ff", d: "#00ff55", m: "#ffffff" };
+
+function rgba(hex, a) {
+  const h = (hex || "#00f5ff").replace("#", "");
+  const n = parseInt(h, 16);
+  return "rgba(" + ((n >> 16) & 255) + ", " + ((n >> 8) & 255) + ", " + (n & 255) + ", " + a + ")";
+}
+
+function Game(level) {
+  this.level = level;
+  this.columns = level.columns || [];
+  this.color = level.color || "#00f5ff";
+  this.speed = level.speed || 400;
+  this.reset();
+}
+
+Game.prototype.reset = function () {
+  this.x = 120;
+  this.y = VIEW_H - P;
+  this.vy = 0;
+  this.y2 = 0;
+  this.vy2 = 0;
+  this.mode = this.level.mode || "cube";
+  this.dual = false;
+  this.onGround = true;
+  this.onGround2 = true;
+  this.dead = false;
+  this.won = false;
+  this.rot = 0;
+  this.rot2 = 0;
+  this.time = 0;
+  this.usedOrbs = new Set();
+  this.trail = [];
+  this.trail2 = [];
+};
+
+Object.defineProperty(Game.prototype, "endX", {
+  get: function () { return this.columns.length * CELL; },
+});
+Object.defineProperty(Game.prototype, "progress", {
+  get: function () {
+    return this.endX ? Math.max(0, Math.min(1, this.x / this.endX)) : 0;
+  },
+});
+
+Game.prototype.cell = function (c, r) {
+  if (c < 0 || c >= this.columns.length || r < 0 || r >= ROWS) return ".";
+  return this.columns[c][r] || ".";
+};
+
+Game.prototype.die = function () {
+  if (!this.dead) { this.dead = true; this.vy = 0; this.vy2 = 0; }
+};
+
+Game.prototype.overlapsSolid = function (x, y) {
+  const c0 = Math.floor(x / CELL);
+  const c1 = Math.floor((x + P - 1) / CELL);
+  const r0 = Math.floor(y / CELL);
+  const r1 = Math.floor((y + P - 1) / CELL);
+  for (let c = c0; c <= c1; c++) {
+    for (let r = r0; r <= r1; r++) {
+      if (this.cell(c, r) === "B") return true;
     }
+  }
+  return false;
+};
+
+Game.prototype.overlapsBoxAt = function (py0, bx, by, bw, bh) {
+  const px = this.x + 6;
+  const py = py0 + 6;
+  const pw = P - 12;
+  const ph = P - 12;
+  return px < bx + bw && px + pw > bx && py < by + bh && py + ph > by;
+};
+
+Game.prototype.checkInteractions = function (py, isDual, held) {
+  const c0 = Math.floor(this.x / CELL);
+  const c1 = Math.floor((this.x + P - 1) / CELL);
+  const r0 = Math.floor(py / CELL);
+  const r1 = Math.floor((py + P - 1) / CELL);
+  for (let c = c0; c <= c1; c++) {
+    for (let r = r0; r <= r1; r++) {
+      const t = this.cell(c, r);
+      if (t === "." || t === "B") continue;
+      if (t === "S" || t === "C") {
+        const hx = c * CELL + 10;
+        const hy = t === "S" ? r * CELL + 14 : r * CELL + 2;
+        if (this.overlapsBoxAt(py, hx, hy, 20, 24)) { this.die(); return; }
+      } else if (t === "O") {
+        const key = (isDual ? "d:" : "") + c + ":" + r;
+        if (held && !this.usedOrbs.has(key)) {
+          const ox = c * CELL + CELL / 2;
+          const oy = r * CELL + CELL / 2;
+          if (this.overlapsBoxAt(py, ox - 22, oy - 22, 44, 44)) {
+            this.usedOrbs.add(key);
+            if (isDual) { this.vy2 = 700; this.onGround2 = false; }
+            else { this.vy = -700; this.onGround = false; }
+          }
+        }
+      } else if (PORTAL_MODE[t]) {
+        this.mode = PORTAL_MODE[t];
+      } else if (t === "d" && !this.dual) {
+        this.dual = true;
+        this.y2 = Math.max(0, Math.min(VIEW_H - P, VIEW_H - P - this.y));
+        this.vy2 = 0;
+        this.onGround2 = this.y2 === 0;
+        this.rot2 = -this.rot;
+        this.trail2 = [];
+      } else if (t === "m" && this.dual) {
+        this.dual = false;
+        this.trail2 = [];
+      }
+    }
+  }
+};
+
+Game.prototype.update = function (dt, held) {
+  if (this.dead || this.won) return;
+  const step = Math.min(dt, 1 / 30);
+  this.time += step;
+  const speed = this.speed;
+
+  if (this.mode === "cube") {
+    if (held && this.onGround) { this.vy = JUMP; this.onGround = false; }
+    this.vy = Math.min(this.vy + GRAV * step, 1700);
+    if (this.dual) {
+      if (held && this.onGround2) { this.vy2 = -JUMP; this.onGround2 = false; }
+      this.vy2 = Math.max(this.vy2 - GRAV * step, -1700);
+    }
+  } else if (this.mode === "ship") {
+    this.vy = Math.max(-780, Math.min(780, this.vy + (held ? -3800 : 2100) * step));
+    if (this.dual) {
+      this.vy2 = Math.max(-780, Math.min(780, this.vy2 + (held ? 3800 : -2100) * step));
+    }
+  } else {
+    this.vy = held ? -speed : speed;
+    if (this.dual) this.vy2 = held ? speed : -speed;
+  }
+
+  this.x += speed * step;
+  if (this.overlapsSolid(this.x, this.y)) { this.die(); return; }
+  if (this.dual && this.overlapsSolid(this.x, this.y2)) { this.die(); return; }
+
+  const c0 = Math.floor(this.x / CELL);
+  const c1 = Math.floor((this.x + P - 1) / CELL);
+
+  const prevY = this.y;
+  this.y += this.vy * step;
+  this.onGround = false;
+  if (this.y + P >= VIEW_H) { this.y = VIEW_H - P; this.vy = 0; this.onGround = true; }
+  if (this.y <= 0) { this.y = 0; if (this.vy < 0) this.vy = 0; }
+  if (this.vy >= 0) {
+    const rB = Math.floor((this.y + P - 1) / CELL);
+    for (let c = c0; c <= c1; c++) {
+      if (this.cell(c, rB) === "B" && prevY + P <= rB * CELL + 10) {
+        this.y = rB * CELL - P; this.vy = 0; this.onGround = true; break;
+      }
+    }
+  } else {
+    const rT = Math.floor(this.y / CELL);
+    for (let c = c0; c <= c1; c++) {
+      if (this.cell(c, rT) === "B" && prevY >= (rT + 1) * CELL - 10) {
+        this.y = (rT + 1) * CELL; this.vy = 0; break;
+      }
+    }
+  }
+  if (this.overlapsSolid(this.x, this.y)) { this.die(); return; }
+
+  if (this.dual) {
+    const prevY2 = this.y2;
+    this.y2 += this.vy2 * step;
+    this.onGround2 = false;
+    if (this.y2 <= 0) { this.y2 = 0; this.vy2 = 0; this.onGround2 = true; }
+    if (this.y2 + P >= VIEW_H) { this.y2 = VIEW_H - P; if (this.vy2 > 0) this.vy2 = 0; }
+    if (this.vy2 <= 0) {
+      const rT = Math.floor(this.y2 / CELL);
+      for (let c = c0; c <= c1; c++) {
+        if (this.cell(c, rT) === "B" && prevY2 >= (rT + 1) * CELL - 10) {
+          this.y2 = (rT + 1) * CELL; this.vy2 = 0; this.onGround2 = true; break;
+        }
+      }
+    } else {
+      const rB = Math.floor((this.y2 + P - 1) / CELL);
+      for (let c = c0; c <= c1; c++) {
+        if (this.cell(c, rB) === "B" && prevY2 + P <= rB * CELL + 10) {
+          this.y2 = rB * CELL - P; this.vy2 = 0; break;
+        }
+      }
+    }
+    if (this.overlapsSolid(this.x, this.y2)) { this.die(); return; }
+  }
+
+  this.checkInteractions(this.y, false, held);
+  if (!this.dead && this.dual) this.checkInteractions(this.y2, true, held);
+  if (this.dead) return;
+
+  if (this.x + P >= this.endX - CELL) { this.won = true; return; }
+
+  if (this.mode === "cube") {
+    const q = Math.PI / 2;
+    this.rot = this.onGround ? Math.round(this.rot / q) * q : this.rot + 9 * step;
+    if (this.dual) {
+      this.rot2 = this.onGround2 ? Math.round(this.rot2 / q) * q : this.rot2 - 9 * step;
+    }
+  }
+
+  this.trail.push({ x: this.x, y: this.y });
+  if (this.trail.length > 16) this.trail.shift();
+  if (this.dual) {
+    this.trail2.push({ x: this.x, y: this.y2 });
+    if (this.trail2.length > 16) this.trail2.shift();
+  }
+};
+
+Game.prototype.render = function (ctx) {
+  const camX = Math.max(0, this.x - 280);
+  const color = this.color;
+
+  ctx.fillStyle = "#04030a";
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+  const bg = ctx.createLinearGradient(0, VIEW_H, 0, 0);
+  bg.addColorStop(0, rgba(color, 0.34));
+  bg.addColorStop(0.5, rgba(color, 0.07));
+  bg.addColorStop(1, this.dual ? rgba("#00ff55", 0.16) : "rgba(4,3,10,0)");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.05)";
+  ctx.lineWidth = 1;
+  const gstep = CELL * 2;
+  const offset = -(camX % gstep);
+  for (let x = offset; x < VIEW_W; x += gstep) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, VIEW_H); ctx.stroke();
+  }
+  for (let y = 0; y < VIEW_H; y += gstep) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VIEW_W, y); ctx.stroke();
+  }
+
+  const c0 = Math.max(0, Math.floor(camX / CELL) - 1);
+  const c1 = Math.min(this.columns.length - 1, Math.ceil((camX + VIEW_W) / CELL) + 1);
+  for (let c = c0; c <= c1; c++) {
+    const str = this.columns[c];
+    if (!str) continue;
+    const px = c * CELL - camX;
+    for (let r = 0; r < ROWS; r++) {
+      const t = str[r];
+      if (t === ".") continue;
+      const py = r * CELL;
+      if (t === "B") drawBlock(ctx, px, py, color);
+      else if (t === "S") drawSpike(ctx, px, py, false);
+      else if (t === "C") drawSpike(ctx, px, py, true);
+      else if (t === "O") drawOrb(ctx, px, py, this.time);
+      else if (PORTAL_COLOR[t]) drawPortal(ctx, px, py, PORTAL_COLOR[t], t);
+    }
+  }
+
+  ctx.strokeStyle = rgba(color, 0.9);
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, VIEW_H - 1.5); ctx.lineTo(VIEW_W, VIEW_H - 1.5); ctx.stroke();
+  if (this.dual) {
+    ctx.strokeStyle = "rgba(0,255,85,0.85)";
+    ctx.beginPath(); ctx.moveTo(0, 1.5); ctx.lineTo(VIEW_W, 1.5); ctx.stroke();
+  }
+
+  this.drawIcon(ctx, camX, this.x - camX, this.y, this.rot, color, this.trail);
+  if (this.dual) {
+    this.drawIcon(ctx, camX, this.x - camX, this.y2, this.rot2, "#00ff55", this.trail2);
+  }
+};
+
+Game.prototype.drawIcon = function (ctx, camX, px, py, rot, color, trail) {
+  for (let i = 0; i < trail.length; i++) {
+    const t = trail[i];
+    ctx.fillStyle = rgba(color, (i / trail.length) * 0.3);
+    ctx.fillRect(t.x - camX + P / 2 - 5, t.y + P / 2 - 5, 10, 10);
+  }
+  ctx.save();
+  ctx.translate(px + P / 2, py + P / 2);
+  ctx.shadowColor = rgba(color, 0.9);
+  ctx.shadowBlur = 16;
+
+  if (this.mode === "cube") {
+    ctx.rotate(rot);
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.roundRect(-P / 2, -P / 2, P, P, 7); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.roundRect(-P / 2 + 7, -P / 2 + 7, P - 14, P - 14, 4); ctx.fill();
+  } else if (this.mode === "ship") {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(P / 2 + 5, 0);
+    ctx.lineTo(-P / 2, -P / 2 + 1);
+    ctx.lineTo(-P / 2 + 9, 0);
+    ctx.lineTo(-P / 2, P / 2 - 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(-2, 0, 5, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-P / 2 + 7, -P / 2 + 7, P - 14, P - 14);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = color;
+    ctx.fillRect(-P / 2 + 12, -P / 2 + 12, P - 24, P - 24);
+  }
+  ctx.restore();
+};
+
+function drawBlock(ctx, x, y, color) {
+  ctx.fillStyle = "rgba(255,255,255,0.045)";
+  ctx.strokeStyle = rgba(color, 0.85);
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(x + 1.5, y + 1.5, CELL - 3, CELL - 3, 6);
+  ctx.fill(); ctx.stroke();
+}
+
+function drawSpike(ctx, x, y, down) {
+  const pad = 4;
+  ctx.beginPath();
+  if (down) {
+    ctx.moveTo(x + pad, y + pad);
+    ctx.lineTo(x + CELL - pad, y + pad);
+    ctx.lineTo(x + CELL / 2, y + CELL - pad);
+  } else {
+    ctx.moveTo(x + pad, y + CELL - pad);
+    ctx.lineTo(x + CELL - pad, y + CELL - pad);
+    ctx.lineTo(x + CELL / 2, y + pad);
+  }
+  ctx.closePath();
+  ctx.fillStyle = down ? "rgba(255,170,0,0.92)" : "rgba(255,42,95,0.92)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function drawOrb(ctx, x, y, time) {
+  const cx = x + CELL / 2;
+  const cy = y + CELL / 2;
+  const pulse = 1 + Math.sin(time * 6) * 0.08;
+  ctx.beginPath(); ctx.arc(cx, cy, 13 * pulse, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,238,85,0.2)"; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffee55"; ctx.fill();
+}
+
+function drawPortal(ctx, x, y, color, code) {
+  const w = CELL - 12;
+  const h = CELL - 6;
+  ctx.beginPath();
+  ctx.roundRect(x + 6, y + 3, w, h, w / 2);
+  ctx.fillStyle = rgba(color, 0.25);
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  if (code === "d" || code === "m") {
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 10px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(code === "d" ? "2×" : "1×", x + CELL / 2, y + CELL / 2 + 0.5);
+  }
+}
+
+/* =========================================================
+   CUSTOM LEVELS (localStorage)
+   ========================================================= */
+const KEY = "gdsb_custom_levels_v1";
+const EDITOR_COLS = 130;
+const CW = 26;
+
+const emptyMatrix = () => Array.from({ length: ROWS }, () => Array(EDITOR_COLS).fill("."));
+
+function matrixToColumns(mat) {
+  const out = [];
+  for (let c = 0; c < mat[0].length; c++) {
+    let s = "";
+    for (let r = 0; r < mat.length; r++) s += mat[r][c];
+    out.push(s);
+  }
+  return out;
+}
+
+function columnsToMatrix(columns, width) {
+  const cols = width || EDITOR_COLS;
+  const mat = Array.from({ length: ROWS }, () => Array(cols).fill("."));
+  for (let c = 0; c < Math.min(cols, columns.length); c++) {
+    for (let r = 0; r < ROWS; r++) mat[r][c] = columns[c][r] || ".";
+  }
+  return mat;
+}
+
+function lsGet(k, fallback) {
+  try {
+    const raw = localStorage.getItem(k);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (err) {
+    return fallback;
+  }
+}
+
+function lsSet(k, val) {
+  try { localStorage.setItem(k, JSON.stringify(val)); } catch (err) {}
+}
+
+function loadCustomLevels() {
+  const parsed = lsGet(KEY, []);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+function saveCustomLevel(level) {
+  const all = loadCustomLevels();
+  const idx = all.findIndex((l) => l.id === level.id);
+  if (idx >= 0) all[idx] = level; else all.unshift(level);
+  const next = all.slice(0, 40);
+  lsSet(KEY, next);
+  return next;
+}
+
+function deleteCustomLevel(id) {
+  const next = loadCustomLevels().filter((l) => l.id !== id);
+  lsSet(KEY, next);
+  return next;
+}
+
+/* =========================================================
+   SHARED STATE & HELPERS
+   ========================================================= */
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let currentView = "menu";
+let currentUser = "Dasher_Pro";
+let networkMode = "solo";
+let peer = null;
+let dataConnections = [];
+let unreadCount = 0;
+let isUnityBooted = false;
+
+function openExternalTab(url) {
+  if (/^https?:\/\//i.test(url)) {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+}
+
+/* =========================================================
+   ENTRY & NAVIGATION
+   ========================================================= */
+function updateUserBox() {
+  document.getElementById("user-info").innerHTML =
+    "👤 User: <strong>" + esc(currentUser) + "</strong><br>🌐 Mode: <strong>" + esc(networkMode.toUpperCase()) + "</strong>";
+}
+
+function bootApp(mode, keyOverride) {
+  currentUser = document.getElementById("player-name").value.trim() || "Dasher_Pro";
+  networkMode = mode;
+  document.getElementById("join-screen").hidden = true;
+  document.getElementById("main-app").hidden = false;
+  updateUserBox();
+
+  renderFilters();
+  renderLevels();
+  renderPalette();
+  renderSaved();
+  renderCustom();
+  drawEditor();
+  initBrowserOnce();
+
+  if (mode === "host" || mode === "join") {
+    initNetwork(mode, keyOverride !== undefined ? keyOverride : document.getElementById("connection-code-input").value.trim());
+  } else {
+    destroyNetwork();
+    document.getElementById("host-key-container").hidden = true;
+    const st = document.getElementById("mesh-status");
+    st.textContent = "Solo mode (Browser online)";
+    st.style.color = "#22c55e";
+  }
+  show("menu");
+}
+
+function show(name) {
+  currentView = name;
+  ["menu", "play", "editor", "gdlite", "browser", "chat"].forEach((v) => {
+    document.getElementById("view-" + v).hidden = v !== name;
+  });
+  document.querySelectorAll(".navbtn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.nav === name);
+  });
+  if (name !== "play") stopLoop();
+  if (name === "editor") { renderSaved(); drawEditor(); }
+  if (name === "menu") renderCustom();
+  if (name === "browser") initBrowserOnce();
+  if (name === "chat") {
+    unreadCount = 0;
+    const dot = document.getElementById("unreadBadge");
+    dot.hidden = true;
+    dot.textContent = "0";
+  }
+  document.querySelector(".main").scrollTop = 0;
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-nav]");
+  if (el) show(el.dataset.nav);
+});
+
+document.getElementById("bootHostBtn").onclick = () => bootApp("host");
+document.getElementById("bootJoinBtn").onclick = () => bootApp("join");
+document.getElementById("bootSoloBtn").onclick = () => bootApp("solo");
+document.getElementById("openJoinAgainBtn").onclick = () => {
+  stopLoop();
+  document.getElementById("join-screen").hidden = false;
+};
+document.getElementById("quickSpotifyBtn").onclick = () => {
+  initBrowserOnce();
+  show("browser");
+  navigateActiveTab("geo://spotify");
+};
+document.getElementById("quickYoutubeBtn").onclick = () => {
+  initBrowserOnce();
+  show("browser");
+  navigateActiveTab("geo://youtube");
+};
+
+/* =========================================================
+   PEERJS WEBRTC ROOM CHAT + LEVEL SHARING
+   ========================================================= */
+function destroyNetwork() {
+  dataConnections.forEach((c) => { try { c.close(); } catch (err) {} });
+  dataConnections = [];
+  if (peer) { try { peer.destroy(); } catch (err) {} peer = null; }
+}
+
+function setMeshStatus(text, color) {
+  const box = document.getElementById("mesh-status");
+  box.textContent = text;
+  box.style.color = color || "#00f5ff";
+}
+
+function initNetwork(mode, targetKey) {
+  destroyNetwork();
+  networkMode = mode;
+  updateUserBox();
+
+  const hostContainer = document.getElementById("host-key-container");
+  const hostInput = document.getElementById("generated-host-key");
+  hostContainer.hidden = true;
+
+  if (typeof Peer === "undefined") {
+    setMeshStatus("PeerJS unavailable offline", "#ffaa00");
+    logMessage("[SYSTEM]", "PeerJS script could not be loaded (you may be offline).", true);
+    return;
+  }
+
+  peer = new Peer();
+
+  peer.on("error", (err) => {
+    setMeshStatus("Network error: " + (err.type || err.message), "#ff4d6d");
+    logMessage("[SYSTEM]", "Room error: " + (err.message || err.type), true);
+  });
+
+  if (mode === "host") {
+    setMeshStatus("Generating host key...", "#00f5ff");
+    peer.on("open", (id) => {
+      hostContainer.hidden = false;
+      hostInput.value = id;
+      setMeshStatus("Hosting · 0 peers connected", "#22c55e");
+      logMessage("[SYSTEM]", "Host key generated! Copy it from the sidebar and send it to friends.", true);
+    });
+    peer.on("connection", (conn) => {
+      conn.on("open", () => {
+        registerConnection(conn);
+        setMeshStatus("Hosting · " + dataConnections.length + " peer(s) connected", "#22c55e");
+        logMessage("[SYSTEM]", "A peer joined the room!", true);
+      });
+    });
+  } else {
+    if (!targetKey) {
+      setMeshStatus("Missing host key", "#ffaa00");
+      logMessage("[SYSTEM]", "Paste a valid Host Key and click Join.", true);
+      return;
+    }
+    setMeshStatus("Connecting to host...", "#00f5ff");
+    peer.on("open", () => {
+      const conn = peer.connect(targetKey);
+      conn.on("open", () => {
+        registerConnection(conn);
+        setMeshStatus("Connected to host", "#22c55e");
+        logMessage("[SYSTEM]", "Connected to the host room!", true);
+      });
+      conn.on("error", (err) => {
+        setMeshStatus("Connection failed", "#ff4d6d");
+        logMessage("[SYSTEM]", "Could not connect: " + err, true);
+      });
+    });
+  }
+}
+
+function registerConnection(conn) {
+  if (!dataConnections.some((c) => c.peer === conn.peer)) {
+    dataConnections.push(conn);
+  }
+  conn.on("data", (data) => {
+    if (!data || typeof data !== "object") return;
+    if (data.type === "chat") {
+      logMessage(data.sender || "Peer", data.message || "", false);
+    } else if (data.type === "level" && isValidLevel(data.level)) {
+      logLevelCard(data.sender || "Peer", data.level);
+    }
+    if (networkMode === "host") {
+      dataConnections.forEach((other) => {
+        if (other.peer !== conn.peer && other.open) other.send(data);
+      });
+    }
+  });
+  conn.on("close", () => {
+    dataConnections = dataConnections.filter((c) => c.peer !== conn.peer);
+    if (networkMode === "host") {
+      setMeshStatus("Hosting · " + dataConnections.length + " peer(s) connected", "#22c55e");
+    } else {
+      setMeshStatus("Disconnected from host", "#ffaa00");
+    }
+    logMessage("[SYSTEM]", "A peer disconnected.", true);
+  });
+}
+
+function isValidLevel(lvl) {
+  return lvl && typeof lvl === "object" && Array.isArray(lvl.columns) &&
+    lvl.columns.length > 0 && lvl.columns.length <= 500;
+}
+
+function broadcast(payload) {
+  let sent = 0;
+  dataConnections.forEach((conn) => {
+    if (conn.open) { conn.send(payload); sent++; }
+  });
+  return sent;
+}
+
+function bumpUnread() {
+  if (currentView === "chat") return;
+  unreadCount++;
+  const badge = document.getElementById("unreadBadge");
+  badge.hidden = false;
+  badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+}
+
+function logMessage(sender, text, isSystem) {
+  const box = document.getElementById("chat-messages");
+  const div = document.createElement("div");
+  div.className = "msg" + (isSystem ? " sys" : "");
+  const color = isSystem ? "#22c55e" : (sender === currentUser ? "#ff0055" : "#00f5ff");
+  div.innerHTML = '<strong style="color:' + color + '">' + esc(sender) + ':</strong> <span>' + esc(text) + "</span>";
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  if (!isSystem && sender !== currentUser) bumpUnread();
+}
+
+function logLevelCard(sender, lvl) {
+  const box = document.getElementById("chat-messages");
+  const card = document.createElement("div");
+  card.className = "msg-card";
+  card.innerHTML =
+    '<div><div class="small muted">' + esc(sender) + " shared a level</div>" +
+    '<div style="font-weight:800;margin-top:2px">' + esc(lvl.name || "Shared Level") + "</div>" +
+    '<div class="small muted">' + esc((lvl.mode || "cube").toUpperCase()) + " · " + lvl.columns.length + " cols</div></div>";
+  const playBtn = document.createElement("button");
+  playBtn.className = "btn accent sm";
+  playBtn.textContent = "▶ Play";
+  playBtn.onclick = () => startLevel(lvl);
+  card.appendChild(playBtn);
+  box.appendChild(card);
+  box.scrollTop = box.scrollHeight;
+  if (sender !== currentUser) bumpUnread();
+}
+
+function sendChatMessage() {
+  const input = document.getElementById("chat-input");
+  const txt = input.value.trim();
+  if (!txt) return;
+  input.value = "";
+  logMessage(currentUser, txt, false);
+  broadcast({ type: "chat", sender: currentUser, message: txt });
+}
+
+function shareLevelToRoom(lvl) {
+  if (!dataConnections.length) {
+    show("chat");
+    logMessage("[SYSTEM]", "Connect to a room host or peer first to share \"" + (lvl.name || "level") + "\".", true);
+    return;
+  }
+  const clean = {
+    id: "shared_" + Date.now(),
+    name: lvl.name || "Shared Level",
+    mode: lvl.mode || "cube",
+    speed: lvl.speed || 400,
+    color: lvl.color || "#00f5ff",
+    columns: lvl.columns,
+  };
+  broadcast({ type: "level", sender: currentUser, level: clean });
+  logLevelCard(currentUser, clean);
+  show("chat");
+}
+
+document.getElementById("sendChatBtn").onclick = sendChatMessage;
+document.getElementById("chat-input").addEventListener("keypress", (e) => {
+  if (e.key === "Enter") sendChatMessage();
+});
+document.getElementById("chatQuickHostBtn").onclick = () => initNetwork("host");
+document.getElementById("chatQuickJoinBtn").onclick = () => {
+  initNetwork("join", document.getElementById("chatQuickKey").value.trim());
+};
+document.getElementById("copyKeyBtn").onclick = () => {
+  const input = document.getElementById("generated-host-key");
+  input.select();
+  input.setSelectionRange(0, 99999);
+  const done = () => {
+    const btn = document.getElementById("copyKeyBtn");
+    btn.textContent = "COPIED";
+    setTimeout(() => { btn.textContent = "COPY"; }, 1200);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(input.value).then(done).catch(() => {
+      try { document.execCommand("copy"); } catch (err) {}
+      done();
+    });
+  } else {
+    try { document.execCommand("copy"); } catch (err) {}
+    done();
+  }
+};
+
+/* =========================================================
+   MENU (50 STAGES + CUSTOM)
+   ========================================================= */
+let filter = "all";
+
+function renderFilters() {
+  const box = document.getElementById("filters");
+  box.innerHTML = "";
+  DIFFICULTIES.forEach((d) => {
+    const b = document.createElement("button");
+    b.className = "filter" + (d.key === filter ? " active" : "");
+    b.textContent = d.emoji + " " + d.label;
+    b.onclick = () => { filter = d.key; renderFilters(); renderLevels(); };
+    box.appendChild(b);
+  });
+}
+
+function renderLevels() {
+  const grid = document.getElementById("levelGrid");
+  grid.innerHTML = "";
+  const list = filter === "all" ? LEVELS : LEVELS.filter((l) => l.tier === filter);
+  list.forEach((l) => {
+    const card = document.createElement("button");
+    card.className = "card";
+    card.innerHTML =
+      '<div class="card-top"><span class="stage-tag">Stage ' + l.id + "</span>" +
+      '<span class="tier">' + l.tierEmoji + " " + l.tierLabel + "</span></div>" +
+      '<div class="card-name">' + esc(l.name) + "</div>" +
+      '<div class="card-foot"><span class="dot" style="background:' + l.color + '"></span>' +
+      "<span>" + MODE_LABEL[l.mode] + "</span><span>·</span><span>" + Math.round(l.speed) + " px/s</span></div>";
+    card.onclick = () => startLevel(l);
+    grid.appendChild(card);
+  });
+}
+
+function renderCustom() {
+  const section = document.getElementById("customSection");
+  const box = document.getElementById("customList");
+  const list = loadCustomLevels();
+  box.innerHTML = "";
+  if (!list.length) { section.hidden = true; return; }
+  section.hidden = false;
+  list.forEach((l) => {
+    const card = document.createElement("button");
+    card.className = "card";
+    card.innerHTML =
+      '<div class="card-top"><span class="stage-tag">Custom</span>' +
+      '<span class="tier">' + l.columns.length + " cols</span></div>" +
+      '<div class="card-name">' + esc(l.name) + "</div>" +
+      '<div class="card-foot"><span class="dot" style="background:' + (l.color || "#00f5ff") + '"></span>' +
+      "<span>" + esc(MODE_LABEL[l.mode] || "Cube") + "</span></div>";
+    card.onclick = () => startLevel(l);
+    box.appendChild(card);
+  });
+}
+
+/* =========================================================
+   PLAY LOOP & CONTROLS
+   ========================================================= */
+const gameCanvas = document.getElementById("gameCanvas");
+const gctx = gameCanvas.getContext("2d");
+const progressBar = document.getElementById("progressBar");
+const overlay = document.getElementById("overlay");
+const ovTitle = document.getElementById("ovTitle");
+const ovSub = document.getElementById("ovSub");
+const ovNext = document.getElementById("ovNext");
+const playModeBadge = document.getElementById("playModeBadge");
+const sharePlayingBtn = document.getElementById("sharePlayingBtn");
+
+let game = null;
+let activeLevel = null;
+let raf = null;
+let last = 0;
+let held = false;
+let status = "playing";
+let attempts = 1;
+
+function metaLine() {
+  if (!activeLevel) return "";
+  const label = activeLevel.tierLabel ? "Stage " + activeLevel.id : "Custom level";
+  return label + " · attempt " + attempts;
+}
+
+function hideOverlay() { overlay.hidden = true; }
+
+function showOverlay(kind) {
+  overlay.hidden = false;
+  ovTitle.textContent = kind === "won" ? "Stage complete" : "Crashed";
+  ovSub.textContent = kind === "won"
+    ? "Cleared on attempt " + attempts
+    : "Attempt " + attempts + " · " + Math.round((game ? game.progress : 0) * 100) + "%";
+  const next = activeLevel && activeLevel.tierLabel ? getLevel(activeLevel.id + 1) : null;
+  ovNext.hidden = !(kind === "won" && next);
+  ovNext.dataset.next = next ? next.id : "";
+}
+
+function startLevel(level) {
+  activeLevel = level;
+  attempts = 1;
+  held = false;
+  status = "playing";
+  game = new Game(level);
+  document.getElementById("playTitle").textContent = level.name;
+  document.getElementById("playMeta").textContent = metaLine();
+  sharePlayingBtn.hidden = !!level.tierLabel;
+  playModeBadge.textContent = (game.mode || "cube").toUpperCase();
+  progressBar.style.width = "0%";
+  hideOverlay();
+  show("play");
+  startLoop();
+}
+
+function restart() {
+  if (!game) return;
+  game.reset();
+  held = false;
+  status = "playing";
+  attempts += 1;
+  document.getElementById("playMeta").textContent = metaLine();
+  hideOverlay();
+}
+
+function stopLoop() {
+  if (raf) cancelAnimationFrame(raf);
+  raf = null;
+}
+
+function startLoop() {
+  stopLoop();
+  last = performance.now();
+  const tick = (now) => {
+    const dt = Math.min((now - last) / 1000, 1 / 20);
+    last = now;
+    if (game) {
+      game.update(dt, held);
+      game.render(gctx);
+      progressBar.style.width = Math.round(game.progress * 100) + "%";
+      const label = game.mode.toUpperCase() + (game.dual ? " · DUAL" : "");
+      if (playModeBadge.textContent !== label) playModeBadge.textContent = label;
+      if (game.dead && status === "playing") { status = "dead"; showOverlay("dead"); }
+      if (game.won && status === "playing") { status = "won"; showOverlay("won"); }
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+
+document.getElementById("retryBtn").onclick = restart;
+document.getElementById("ovRetry").onclick = restart;
+sharePlayingBtn.onclick = () => { if (activeLevel) shareLevelToRoom(activeLevel); };
+ovNext.onclick = () => {
+  const next = getLevel(Number(ovNext.dataset.next));
+  if (next) startLevel(next);
+};
+document.getElementById("playFirst").onclick = () => startLevel(LEVELS[0]);
+
+const isJumpKey = (e) => e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW";
+
+window.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (currentView !== "play") return;
+  if (e.code === "KeyR") { restart(); return; }
+  if (!isJumpKey(e)) return;
+  e.preventDefault();
+  if (status !== "playing") { restart(); return; }
+  held = true;
+});
+window.addEventListener("keyup", (e) => {
+  if (isJumpKey(e)) held = false;
+});
+
+function press() {
+  if (currentView !== "play") return;
+  if (status !== "playing") { restart(); return; }
+  held = true;
+}
+function release() { held = false; }
+
+gameCanvas.addEventListener("pointerdown", (e) => {
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+  press();
+});
+gameCanvas.addEventListener("pointerup", release);
+gameCanvas.addEventListener("pointercancel", release);
+gameCanvas.addEventListener("pointerleave", release);
+
+/* =========================================================
+   LEVEL EDITOR (WITH DUO & SINGLE PORTALS)
+   ========================================================= */
+const TOOLS = [
+  { key: ".", label: "Eraser", glyph: "✕", color: "#64748b" },
+  { key: "B", label: "Block", glyph: "■", color: "#00cdff" },
+  { key: "S", label: "Spike", glyph: "▲", color: "#ff2a5f" },
+  { key: "C", label: "Ceiling spike", glyph: "▼", color: "#ffaa00" },
+  { key: "O", label: "Yellow orb", glyph: "●", color: "#ffee55" },
+  { key: "c", label: "Cube portal", glyph: "◈", color: "#00ffff" },
+  { key: "s", label: "Ship portal", glyph: "◈", color: "#ff8800" },
+  { key: "w", label: "Wave portal", glyph: "◈", color: "#d800ff" },
+  { key: "d", label: "Duo portal", glyph: "👥", color: "#00ff55" },
+  { key: "m", label: "Single portal", glyph: "👤", color: "#ffffff" },
+];
+const TOOL_COLORS = TOOLS.reduce((acc, t) => { acc[t.key] = t.color; return acc; }, {});
+
+const edCanvas = document.getElementById("edCanvas");
+const ectx = edCanvas.getContext("2d");
+const nameInput = document.getElementById("levelName");
+const edModeSelect = document.getElementById("edMode");
+const savedList = document.getElementById("savedList");
+const savedEmpty = document.getElementById("savedEmpty");
+
+let matrix = emptyMatrix();
+let tool = "B";
+let editingId = null;
+let painting = false;
+
+function renderPalette() {
+  const box = document.getElementById("palette");
+  box.innerHTML = "";
+  TOOLS.forEach((t) => {
+    const b = document.createElement("button");
+    b.className = "tool" + (t.key === tool ? " active" : "");
+    b.innerHTML = '<span class="g" style="color:' + t.color + '">' + t.glyph + "</span>" + esc(t.label);
+    b.onclick = () => { tool = t.key; renderPalette(); };
+    box.appendChild(b);
+  });
+}
+
+function drawEditor() {
+  const cols = matrix[0].length;
+  const w = cols * CW;
+  const h = ROWS * CW;
+  if (edCanvas.width !== w) edCanvas.width = w;
+  if (edCanvas.height !== h) edCanvas.height = h;
+
+  ectx.fillStyle = "#04030a";
+  ectx.fillRect(0, 0, w, h);
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < cols; c++) {
+      const t = matrix[r][c];
+      const x = c * CW;
+      const y = r * CW;
+
+      ectx.strokeStyle = "rgba(255,255,255,0.06)";
+      ectx.lineWidth = 1;
+      ectx.strokeRect(x + 0.5, y + 0.5, CW - 1, CW - 1);
+
+      if (t === ".") continue;
+      const color = TOOL_COLORS[t] || "#ffffff";
+
+      if (t === "B") {
+        ectx.fillStyle = "rgba(0,205,255,0.16)";
+        ectx.fillRect(x + 1, y + 1, CW - 2, CW - 2);
+        ectx.strokeStyle = color;
+        ectx.lineWidth = 2;
+        ectx.strokeRect(x + 2, y + 2, CW - 4, CW - 4);
+      } else if (t === "S" || t === "C") {
+        ectx.beginPath();
+        if (t === "S") {
+          ectx.moveTo(x + 3, y + CW - 3);
+          ectx.lineTo(x + CW - 3, y + CW - 3);
+          ectx.lineTo(x + CW / 2, y + 3);
+        } else {
+          ectx.moveTo(x + 3, y + 3);
+          ectx.lineTo(x + CW - 3, y + 3);
+          ectx.lineTo(x + CW / 2, y + CW - 3);
+        }
+        ectx.closePath();
+        ectx.fillStyle = color;
+        ectx.fill();
+      } else if (t === "O") {
+        ectx.beginPath();
+        ectx.arc(x + CW / 2, y + CW / 2, 6, 0, Math.PI * 2);
+        ectx.fillStyle = color;
+        ectx.fill();
+      } else {
+        ectx.beginPath();
+        ectx.roundRect(x + 4, y + 2, CW - 8, CW - 4, 6);
+        ectx.fillStyle = "rgba(255,255,255,0.08)";
+        ectx.fill();
+        ectx.strokeStyle = color;
+        ectx.lineWidth = 2;
+        ectx.stroke();
+        if (t === "d" || t === "m") {
+          ectx.fillStyle = "#fff";
+          ectx.font = "900 9px ui-monospace, monospace";
+          ectx.textAlign = "center";
+          ectx.textBaseline = "middle";
+          ectx.fillText(t === "d" ? "2×" : "1×", x + CW / 2, y + CW / 2 + 0.5);
+        }
+      }
+    }
+  }
+
+  ectx.strokeStyle = "rgba(255,0,85,0.7)";
+  ectx.lineWidth = 2;
+  ectx.beginPath(); ectx.moveTo(0, h - 1); ectx.lineTo(w, h - 1); ectx.stroke();
+
+  ectx.fillStyle = "rgba(255,255,255,0.28)";
+  ectx.fillRect(3 * CW + 6, h - CW + 6, CW - 12, CW - 12);
+}
+
+function paintAt(e) {
+  const rect = edCanvas.getBoundingClientRect();
+  const scale = edCanvas.width / rect.width;
+  const x = (e.clientX - rect.left) * scale;
+  const y = (e.clientY - rect.top) * scale;
+  const c = Math.floor(x / CW);
+  const r = Math.floor(y / CW);
+  if (r < 0 || r >= ROWS || c < 0 || c >= matrix[0].length) return;
+  if (matrix[r][c] === tool) return;
+  matrix[r][c] = tool;
+  drawEditor();
+}
+
+edCanvas.addEventListener("pointerdown", (e) => {
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+  painting = true;
+  paintAt(e);
+});
+edCanvas.addEventListener("pointermove", (e) => { if (painting) paintAt(e); });
+edCanvas.addEventListener("pointerup", () => { painting = false; });
+edCanvas.addEventListener("pointercancel", () => { painting = false; });
+
+function renderSaved() {
+  const list = loadCustomLevels();
+  savedList.innerHTML = "";
+  savedEmpty.hidden = list.length > 0;
+  list.forEach((l) => {
+    const chip = document.createElement("div");
+    chip.className = "chip" + (editingId === l.id ? " on" : "");
+
+    const name = document.createElement("button");
+    name.className = "name";
+    name.textContent = l.name;
+    name.onclick = () => {
+      matrix = columnsToMatrix(l.columns);
+      nameInput.value = l.name;
+      edModeSelect.value = l.mode || "cube";
+      editingId = l.id;
+      drawEditor();
+      renderSaved();
+    };
+
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "✕";
+    del.title = "Delete level";
+    del.onclick = () => {
+      deleteCustomLevel(l.id);
+      if (editingId === l.id) editingId = null;
+      renderSaved();
+      renderCustom();
+    };
+
+    chip.appendChild(name);
+    chip.appendChild(del);
+    savedList.appendChild(chip);
+  });
+}
+
+function persist() {
+  const id = editingId || "c_" + Date.now();
+  const level = {
+    id: id,
+    name: nameInput.value.trim() || "Untitled level",
+    columns: matrixToColumns(matrix),
+    speed: 400,
+    color: "#00f5ff",
+    mode: edModeSelect.value || "cube",
+  };
+  saveCustomLevel(level);
+  editingId = id;
+  renderSaved();
+  renderCustom();
+  return level;
+}
+
+document.getElementById("saveBtn").onclick = () => persist();
+document.getElementById("newBtn").onclick = () => {
+  matrix = emptyMatrix();
+  nameInput.value = "My Level";
+  edModeSelect.value = "cube";
+  editingId = null;
+  drawEditor();
+  renderSaved();
+};
+document.getElementById("testBtn").onclick = () => startLevel(persist());
+document.getElementById("shareEdBtn").onclick = () => shareLevelToRoom(persist());
+
+/* =========================================================
+   UNITY WEBGL GEOMETRY DASH LITE LAUNCHER
+   ========================================================= */
+function launchUnityGD() {
+  const cover = document.getElementById("gd-launch-cover");
+  const loader = document.getElementById("loader");
+  const errEl = document.getElementById("gd-error");
+  cover.hidden = true;
+  errEl.textContent = "";
+
+  if (isUnityBooted) {
+    loader.style.display = "none";
+    return;
+  }
+  loader.style.display = "flex";
+
+  if (typeof UnityLoader !== "undefined") {
+    isUnityBooted = true;
+    try {
+      window.gameInstance = UnityLoader.instantiate(
+        "gameContainer",
+        "https://rawcdn.githack.com/genizy/google-class/main/gdlite/Build/GeometryDashLite.json",
+        { onProgress: UnityProgress }
+      );
+    } catch (e) {
+      isUnityBooted = false;
+      errEl.textContent = "Failed to initialize Unity WebGL build: " + e.message;
+    }
+  } else {
+    errEl.textContent = "UnityLoader.js could not be loaded. Make sure you are online and external scripts are allowed.";
+  }
+}
+
+function UnityProgress(gameInstance, progress) {
+  if (!gameInstance.Module) return;
+  const loader = document.getElementById("loader");
+  if (!gameInstance.progress) {
+    const progressDiv = document.querySelector("#loader .progress");
+    progressDiv.style.display = "block";
+    gameInstance.progress = progressDiv.querySelector(".full");
+  }
+  gameInstance.progress.style.transform = "scaleX(" + progress + ")";
+  if (progress === 1 && !gameInstance.removeTimeout) {
+    gameInstance.removeTimeout = setTimeout(() => { loader.style.display = "none"; }, 1200);
+  }
+}
+
+document.getElementById("gdLaunchBtn").onclick = launchUnityGD;
+document.getElementById("gdLaunchOverlayBtn").onclick = launchUnityGD;
+
+/* =========================================================
+   ONLINE + OFFLINE MULTI-TAB WEB BROWSER
+   Spotify Embeds · YouTube Embeds · Live Web · geo:// · site://
+   ========================================================= */
+const BR_MODE_KEY = "gdsb_br_online_v1";
+const BR_BM_KEY = "gdsb_bookmarks_v3";
+const BR_HIST_KEY = "gdsb_br_history_v2";
+const BR_SITES_KEY = "gdsb_local_sites_v1";
+const BR_NOTES_KEY = "gdsb_notes_v1";
+const BR_PAINT_KEY = "gdsb_paint_v1";
+const BR_SP_KEY = "gdsb_spotify_lib_v1";
+const BR_YT_KEY = "gdsb_youtube_lib_v1";
+const BR_MAX_TABS = 6;
+const BR_HOME = "geo://home";
+
+const DEFAULT_BOOKMARKS = [
+  { name: "Home", url: "geo://home", icon: "⌂" },
+  { name: "Spotify", url: "geo://spotify", icon: "🎵", cls: "sp" },
+  { name: "YouTube", url: "geo://youtube", icon: "▶", cls: "yt" },
+  { name: "Wikipedia", url: "https://en.wikipedia.org/wiki/Main_Page", icon: "🌍" },
+  { name: "Offline Wiki", url: "geo://wiki", icon: "📚" },
+  { name: "Arcade", url: "geo://arcade", icon: "🕹️" },
+  { name: "Site Builder", url: "geo://builder", icon: "🛠️" },
+  { name: "Notes", url: "geo://notes", icon: "📝" },
+  { name: "Paint", url: "geo://paint", icon: "🎨" },
+];
+
+const DEFAULT_SPOTIFY_ITEMS = [
+  { name: "Focus Mix Playlist", kind: "playlist", id: "3OzX85nzmGiSyeZBmYYEki", embedUrl: "https://open.spotify.com/embed/playlist/3OzX85nzmGiSyeZBmYYEki?utm_source=generator" },
+  { name: "Featured Playlist", kind: "playlist", id: "6TGUa6G72cWzHswqSJ6vxb", embedUrl: "https://open.spotify.com/embed/playlist/6TGUa6G72cWzHswqSJ6vxb?utm_source=generator" },
+  { name: "Spotify Demo Track", kind: "track", id: "0Lr4kGOYn9l83EjuK6cZFQ", embedUrl: "https://open.spotify.com/embed/track/0Lr4kGOYn9l83EjuK6cZFQ?utm_source=generator" },
+  { name: "Spotify Demo Episode", kind: "episode", id: "7makk4oTQel546B0PZlDM5", embedUrl: "https://open.spotify.com/embed/episode/7makk4oTQel546B0PZlDM5?utm_source=generator" },
+];
+
+const DEFAULT_YOUTUBE_ITEMS = [
+  { name: "Lofi Beats Mix", kind: "video", id: "techmgGVOhk", embedUrl: "https://www.youtube-nocookie.com/embed/techmgGVOhk?rel=0" },
+  { name: "YouTube Demo Playlist", kind: "playlist", id: "PLC77007E23FF423C6", embedUrl: "https://www.youtube-nocookie.com/embed?listType=playlist&list=PLC77007E23FF423C6&rel=0" },
+  { name: "Classic Music Video", kind: "video", id: "dQw4w9WgXcQ", embedUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0" },
+];
+
+const INTERNAL_DIRECTORY = [
+  { name: "Spotify Player", url: "geo://spotify", icon: "🎵", desc: "Paste any song, album, playlist, artist, or podcast URL.", cls: "sp-tile", icCls: "sp" },
+  { name: "YouTube Player", url: "geo://youtube", icon: "▶", desc: "Watch videos, Shorts, live streams & playlists inline.", cls: "yt-tile", icCls: "yt" },
+  { name: "Wikipedia (Live)", url: "https://en.wikipedia.org/wiki/Main_Page", icon: "🌍", desc: "Live encyclopedia inside the browser tab." },
+  { name: "Offline Wiki", url: "geo://wiki", icon: "📚", desc: "Guides on GD physics, HTML/CSS/JS, math & space." },
+  { name: "Arcade & Tools", url: "geo://arcade", icon: "🕹️", desc: "Calculator, reaction timer, CPS test & unit converter." },
+  { name: "Site Builder", url: "geo://builder", icon: "🛠️", desc: "Write HTML/CSS/JS pages and browse them at site://." },
+  { name: "Notes Pad", url: "geo://notes", icon: "📝", desc: "Multi-note offline scratchpad saved in your browser." },
+  { name: "Paint Pad", url: "geo://paint", icon: "🎨", desc: "Draw offline sketches with colors, sizes & eraser." },
+  { name: "History", url: "geo://history", icon: "🕘", desc: "Recently visited web, media, and geo:// pages." },
+  { name: "Bookmarks", url: "geo://bookmarks", icon: "★", desc: "Manage all your saved websites and media." },
+];
+
+const WIKI_ARTICLES = [
+  {
+    slug: "physics",
+    title: "Cube, Ship, Wave & Duo Physics",
+    icon: "🎮",
+    tags: ["geometry dash", "cube", "ship", "wave", "duo", "portal", "jump", "orb"],
+    summary: "How every mode moves inside the Geometry Dash Sandbox engine.",
+    sections: [
+      { h: "Core Modes", bullets: [
+        "Cube: Tap Space, Up, W, or click to jump. Gravity pulls down at 2900 px/s² and jump speed is -790 px/s.",
+        "Ship: Hold to thrust upward (-3800 px/s²), release to descend (+2100 px/s²), clamped to ±780 px/s.",
+        "Wave: Snaps to a sharp diagonal line—up at level speed while held, down at level speed when released."
+      ]},
+      { h: "Orbs & Duo Portals", bullets: [
+        "Yellow Orb (O): Hold jump while touching an orb to bounce upward (or downward for the inverted Duo icon).",
+        "Duo Portal (d / 2×): Spawns a green second icon on the opposite edge with inverted gravity.",
+        "Single Portal (m / 1×): Merges back to one player icon."
+      ]}
+    ]
+  },
+  {
+    slug: "editor",
+    title: "Level Editor Guide",
+    icon: "🛠️",
+    tags: ["editor", "build", "spikes", "blocks", "portals", "save", "share"],
+    summary: "Design, save, test, and share custom 12×130 stages.",
+    sections: [
+      { h: "Grid & Spawn Rules", p: "Levels are 12 rows tall and 130 columns wide. Row 12 sits flush on the floor. Your player spawns near column 3 on the bottom row—keep columns 0–6 clear so players don't crash instantly." },
+      { h: "Best Tips", bullets: [
+        "Click and drag across cells to draw platforms or spike rows fast.",
+        "Use the starting mode dropdown (Cube / Ship / Wave) to match your level theme.",
+        "Saved levels stay inside your browser's localStorage and appear on the Home menu.",
+        "Press Test to launch instantly, or Share when connected in a PeerJS room."
+      ]}
+    ]
+  },
+  {
+    slug: "html-css",
+    title: "HTML & CSS Starter Guide",
+    icon: "🧩",
+    tags: ["html", "css", "code", "web", "design", "builder", "site"],
+    summary: "Build your own local pages for the Site Builder.",
+    sections: [
+      { h: "Basic Page Structure", code: "<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { background: #0a0918; color: #fff; font-family: sans-serif; padding: 24px; }\n    h1 { color: #00f5ff; }\n  </style>\n</head>\n<body>\n  <h1>Hello Local Web!</h1>\n  <p>This runs 100% locally inside geo://browser.</p>\n</body>\n</html>" },
+      { h: "Common CSS Layout Rules", bullets: [
+        "display: flex; gap: 12px; arranges items cleanly side by side.",
+        "display: grid; grid-template-columns: repeat(3, 1fr); builds equal columns.",
+        "border-radius: 12px; rounds corners smoothly."
+      ]}
+    ]
+  },
+  {
+    slug: "math",
+    title: "Geometry & Algebra Formulas",
+    icon: "📐",
+    tags: ["math", "algebra", "geometry", "formula", "area", "pythagorean", "slope", "volume"],
+    summary: "Handy reference formulas for homework and game math.",
+    sections: [
+      { h: "Algebra & Lines", bullets: [
+        "Slope: m = (y₂ − y₁) / (x₂ − x₁)",
+        "Slope-Intercept Form: y = mx + b",
+        "Quadratic Formula: x = (−b ± √(b² − 4ac)) / (2a)"
+      ]},
+      { h: "Geometry", bullets: [
+        "Pythagorean Theorem: a² + b² = c²",
+        "Circle Area: A = πr²   |   Circumference: C = 2πr",
+        "Triangle Area: A = ½ · base · height",
+        "Cylinder Volume: V = πr²h   |   Sphere Volume: V = (4/3)πr³"
+      ]}
+    ]
+  },
+  {
+    slug: "browser-guide",
+    title: "How Online & Embed Mode Works",
+    icon: "🌐",
+    tags: ["browser", "online", "spotify", "youtube", "iframe", "x-frame-options", "csp"],
+    summary: "Why Spotify/YouTube embeds and Wikipedia work inside tabs while some sites need ↗.",
+    sections: [
+      { h: "Automatic Smart Routing", bullets: [
+        "Paste any Spotify track, album, playlist, artist, show, or episode link (or spotify: URI) to auto-open the official embed player.",
+        "Paste any YouTube video, Shorts, live stream, or playlist link to auto-open the privacy-enhanced youtube-nocookie.com player.",
+        "Any website that allows framing (such as Wikipedia) opens right inside the active tab.",
+        "Start music or a video in its own tab, then switch to 50 Stages—audio keeps playing while you dash!"
+      ]},
+      { h: "Why Some Sites Show a Blank Box", p: "Sites like Google Search, GitHub, Reddit, X, and the full YouTube/Spotify homepages send X-Frame-Options or CSP frame-ancestors HTTP headers that force every browser to refuse rendering them inside an iframe. Use the ↗ button in the top bar when you need to view one of those in a regular tab." }
+    ]
+  }
+];
+
+const SITE_TEMPLATES = {
+  blank: {
+    label: "Blank Page",
+    html: "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <style>\n    body { margin: 0; padding: 32px; background: #090717; color: #f4f4ff; font-family: system-ui, sans-serif; }\n    h1 { color: #00f5ff; margin-top: 0; }\n  </style>\n</head>\n<body>\n  <h1>My Local Page</h1>\n  <p>Edit this HTML in the Site Builder and click Save & Open.</p>\n</body>\n</html>"
+  },
+  clicker: {
+    label: "Neon Clicker",
+    html: "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <style>\n    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #070514; color: #fff; font-family: system-ui, sans-serif; text-align: center; }\n    button { font-size: 20px; font-weight: 800; padding: 18px 34px; border: none; border-radius: 16px; background: linear-gradient(135deg,#ff0055,#7000ff); color: #fff; cursor: pointer; box-shadow: 0 0 28px rgba(255,0,85,.45); }\n    button:active { transform: scale(.96); }\n    #count { font-size: 54px; font-weight: 900; color: #00f5ff; margin: 14px 0; }\n  </style>\n</head>\n<body>\n  <div>\n    <h2>Neon Clicker</h2>\n    <div id=\"count\">0</div>\n    <button id=\"tap\">TAP +1</button>\n    <p id=\"msg\" style=\"color:#9894b6;margin-top:16px\">Click to start!</p>\n  </div>\n  <script>\n    let n = 0;\n    const c = document.getElementById('count');\n    const m = document.getElementById('msg');\n    document.getElementById('tap').onclick = () => {\n      n++;\n      c.textContent = n;\n      if (n === 10) m.textContent = 'Warming up!';\n      if (n === 25) m.textContent = 'Nice speed!';\n      if (n === 50) m.textContent = 'Halfway to 100!';\n      if (n === 100) m.textContent = 'LEGENDARY!';\n    };\n  <\/script>\n</body>\n</html>"
+  }
+};
+
+const brTabBar = document.getElementById("brTabBar");
+const brBmBar = document.getElementById("brBmBar");
+const brUrlInput = document.getElementById("brUrlInput");
+const brBackBtn = document.getElementById("brBackBtn");
+const brFwdBtn = document.getElementById("brFwdBtn");
+const brReloadBtn = document.getElementById("brReloadBtn");
+const brModeToggle = document.getElementById("brModeToggle");
+const brStarBtn = document.getElementById("brStarBtn");
+const brOpenExtBtn = document.getElementById("brOpenExtBtn");
+const brPage = document.getElementById("brPage");
+const brFrames = document.getElementById("brFrames");
+const brStatusText = document.getElementById("brStatusText");
+
+let brOnline = lsGet(BR_MODE_KEY, true) !== false;
+let brTabs = [];
+let brActiveId = null;
+let brNextId = 1;
+let brInited = false;
+let brActiveNoteId = null;
+let brBuilderSlug = "";
+let brSpCurrent = null;
+let brYtCurrent = null;
+
+function setOnlineMode(on) {
+  brOnline = !!on;
+  lsSet(BR_MODE_KEY, brOnline);
+  brModeToggle.textContent = brOnline ? "● Online" : "● Offline";
+  brModeToggle.classList.toggle("offline", !brOnline);
+  renderCurrentTabContent(false);
+}
+
+/* ---------- Media URL Parsers ---------- */
+function parseSpotifyInput(raw) {
+  const s = String(raw || "").trim();
+  const uriMatch = s.match(/^spotify:(track|album|playlist|artist|episode|show):([a-zA-Z0-9]+)$/i);
+  if (uriMatch) {
+    const kind = uriMatch[1].toLowerCase();
+    const id = uriMatch[2];
+    return { kind: kind, id: id, embedUrl: "https://open.spotify.com/embed/" + kind + "/" + id + "?utm_source=generator" };
+  }
+  const urlMatch = s.match(/^https?:\/\/open\.spotify\.com\/(?:embed\/)?(?:intl-[a-z-]+\/)?(track|album|playlist|artist|episode|show)\/([a-zA-Z0-9]+)/i);
+  if (urlMatch) {
+    const kind = urlMatch[1].toLowerCase();
+    const id = urlMatch[2];
+    return { kind: kind, id: id, embedUrl: "https://open.spotify.com/embed/" + kind + "/" + id + "?utm_source=generator" };
+  }
+  return null;
+}
+
+function parseYoutubeStart(str) {
+  if (!str) return 0;
+  if (/^\d+$/.test(str)) return Number(str);
+  const m = String(str).match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/i);
+  if (!m) return 0;
+  return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+}
+
+function parseYoutubeInput(raw, allowBareId) {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+
+  if (allowBareId && /^[a-zA-Z0-9_-]{11}$/.test(s)) {
+    return { kind: "video", id: s, embedUrl: "https://www.youtube-nocookie.com/embed/" + s + "?rel=0" };
+  }
+
+  let u;
+  try {
+    u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s);
+  } catch (err) {
+    return null;
+  }
+
+  const host = u.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
+  const isYt = host === "youtube.com" || host === "youtu.be" || host === "youtube-nocookie.com";
+  if (!isYt) return null;
+
+  const listId = u.searchParams.get("list");
+  const safeList = listId && /^[a-zA-Z0-9_-]+$/.test(listId) ? listId : "";
+  const startSec = parseYoutubeStart(u.searchParams.get("t") || u.searchParams.get("start"));
+
+  let videoId = "";
+  if (host === "youtu.be") {
+    videoId = u.pathname.slice(1).split("/")[0];
+  } else if (u.pathname === "/watch") {
+    videoId = u.searchParams.get("v") || "";
+  } else {
+    const pm = u.pathname.match(/^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
+    if (pm) videoId = pm[1];
+  }
+
+  if (videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+    const params = ["rel=0"];
+    if (safeList) params.push("list=" + encodeURIComponent(safeList));
+    if (startSec > 0) params.push("start=" + startSec);
+    return {
+      kind: "video",
+      id: videoId,
+      embedUrl: "https://www.youtube-nocookie.com/embed/" + videoId + "?" + params.join("&"),
+    };
+  }
+
+  if (safeList && (u.pathname === "/playlist" || u.pathname === "/embed")) {
+    return {
+      kind: "playlist",
+      id: safeList,
+      embedUrl: "https://www.youtube-nocookie.com/embed?listType=playlist&list=" + encodeURIComponent(safeList) + "&rel=0",
+    };
+  }
+
+  return null;
+}
+
+function isEmbedUrl(url) {
+  return /^https:\/\/open\.spotify\.com\/embed\//i.test(url) ||
+    /^https:\/\/www\.youtube-nocookie\.com\/embed/i.test(url);
+}
+
+/* ---------- Storage ---------- */
+function loadBookmarks() {
+  const list = lsGet(BR_BM_KEY, null);
+  if (!Array.isArray(list)) return DEFAULT_BOOKMARKS.slice();
+  return list.filter((b) => b && typeof b.name === "string" && typeof b.url === "string" &&
+    /^(geo:\/\/|site:\/\/|https?:\/\/)/i.test(b.url));
+}
+function saveBookmarks(list) { lsSet(BR_BM_KEY, list.slice(0, 24)); }
+
+function loadHistory() {
+  const list = lsGet(BR_HIST_KEY, []);
+  return Array.isArray(list) ? list : [];
+}
+function pushBrowserHistory(url, title) {
+  if (!url || url === BR_HOME) return;
+  const list = loadHistory().filter((h) => h.url !== url);
+  list.unshift({ url: url, title: title || url, at: Date.now() });
+  lsSet(BR_HIST_KEY, list.slice(0, 60));
+}
+
+function loadLocalSites() {
+  const obj = lsGet(BR_SITES_KEY, {});
+  return obj && typeof obj === "object" && !Array.isArray(obj) ? obj : {};
+}
+function saveLocalSites(obj) { lsSet(BR_SITES_KEY, obj); }
+
+function loadSpotifyLib() {
+  const list = lsGet(BR_SP_KEY, null);
+  return Array.isArray(list) ? list : DEFAULT_SPOTIFY_ITEMS.slice();
+}
+function saveSpotifyLib(list) { lsSet(BR_SP_KEY, list.slice(0, 40)); }
+
+function loadYoutubeLib() {
+  const list = lsGet(BR_YT_KEY, null);
+  return Array.isArray(list) ? list : DEFAULT_YOUTUBE_ITEMS.slice();
+}
+function saveYoutubeLib(list) { lsSet(BR_YT_KEY, list.slice(0, 40)); }
+
+function loadNotes() {
+  const list = lsGet(BR_NOTES_KEY, null);
+  if (!Array.isArray(list)) {
+    return [{ id: "n1", title: "Welcome Note", body: "Write ideas, level plans, or reminders here!\nEverything stays saved in this browser." }];
+  }
+  return list;
+}
+function saveNotes(list) { lsSet(BR_NOTES_KEY, list.slice(0, 40)); }
+
+function cleanSlug(s) {
+  return String(s || "").toLowerCase().trim().replace(/[^a-z0-9-_]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+}
+
+/* Safe arithmetic evaluator (no eval / Function) */
+function safeCalc(expr) {
+  const clean = String(expr || "").replace(/\s+/g, "");
+  if (!clean || /[^0-9+\-*/%.()]/.test(clean)) return "Error";
+  const tokens = clean.match(/\d*\.?\d+|[+\-*/%()]/g);
+  if (!tokens || tokens.join("") !== clean) return "Error";
+  let pos = 0;
+  function peek() { return tokens[pos]; }
+  function parseExpr() {
+    let left = parseTerm();
+    while (peek() === "+" || peek() === "-") {
+      const op = tokens[pos++];
+      const right = parseTerm();
+      left = op === "+" ? left + right : left - right;
+    }
+    return left;
+  }
+  function parseTerm() {
+    let left = parseFactor();
+    while (peek() === "*" || peek() === "/" || peek() === "%") {
+      const op = tokens[pos++];
+      const right = parseFactor();
+      if ((op === "/" || op === "%") && right === 0) return NaN;
+      if (op === "*") left *= right;
+      else if (op === "/") left /= right;
+      else left %= right;
+    }
+    return left;
+  }
+  function parseFactor() {
+    const t = peek();
+    if (t === "+") { pos++; return parseFactor(); }
+    if (t === "-") { pos++; return -parseFactor(); }
+    if (t === "(") {
+      pos++;
+      const v = parseExpr();
+      if (tokens[pos++] !== ")") return NaN;
+      return v;
+    }
+    if (t !== undefined && /^\d*\.?\d+$/.test(t)) { pos++; return parseFloat(t); }
+    return NaN;
+  }
+  const result = parseExpr();
+  if (pos !== tokens.length || !Number.isFinite(result)) return "Error";
+  return String(Number(result.toPrecision(12)));
+}
+
+function wrapOfflineSrcdoc(rawHtml) {
+  const cspMeta = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:;">';
+  const html = String(rawHtml || "");
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + cspMeta);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (m) => m + "<head>" + cspMeta + "</head>");
+  return "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" + cspMeta + "</head><body>" + html + "</body></html>";
+}
+
+/* ---------- Address Bar Smart Parser ---------- */
+function parseBrowserInput(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return BR_HOME;
+  const low = s.toLowerCase();
+
+  const shorts = {
+    home: "geo://home", start: "geo://home", newtab: "geo://home",
+    spotify: "geo://spotify", music: "geo://spotify",
+    youtube: "geo://youtube", yt: "geo://youtube", video: "geo://youtube",
+    wikipedia: "https://en.wikipedia.org/wiki/Main_Page",
+    wiki: "geo://wiki", docs: "geo://wiki", help: "geo://wiki",
+    arcade: "geo://arcade", games: "geo://arcade", tools: "geo://arcade",
+    calc: "geo://arcade", calculator: "geo://arcade",
+    notes: "geo://notes", pad: "geo://notes", notepad: "geo://notes",
+    paint: "geo://paint", draw: "geo://paint", canvas: "geo://paint",
+    builder: "geo://builder", studio: "geo://builder",
+    history: "geo://history", recent: "geo://history",
+    bookmarks: "geo://bookmarks", saved: "geo://bookmarks",
+    about: "geo://about", info: "geo://about",
+  };
+  if (shorts[low]) {
+    const dest = shorts[low];
+    if (!brOnline && /^https?:\/\//i.test(dest)) return "geo://offline?target=" + encodeURIComponent(dest);
+    return dest;
+  }
+
+  if (low.startsWith("geo://")) return s;
+  if (low.startsWith("site://")) {
+    const slug = cleanSlug(s.slice(7));
+    return slug ? "site://" + slug : "geo://builder";
+  }
+
+  // Block unsafe script schemes
+  if (/^(javascript|data|vbscript|file):/i.test(s)) {
+    return "geo://blocked?target=" + encodeURIComponent(s);
+  }
+
+  // Spotify auto-embed detection
+  const sp = parseSpotifyInput(s);
+  if (sp) return brOnline ? sp.embedUrl : "geo://offline?target=" + encodeURIComponent(s);
+  if (/^(https?:\/\/)?(open\.)?spotify\.com\/?$/i.test(s)) return "geo://spotify";
+
+  // YouTube auto-embed detection
+  const yt = parseYoutubeInput(s, false);
+  if (yt) return brOnline ? yt.embedUrl : "geo://offline?target=" + encodeURIComponent(s);
+  if (/^(https?:\/\/)?(www\.|m\.)?(youtube\.com|youtu\.be)\/?$/i.test(s)) return "geo://youtube";// Route all other websites through your new web proxy!
+if (/^https?:\/\//i.test(s)) {
+  return brOnline ? "/api/proxy?url=" + encodeURIComponent(s) : "geo://offline?target=" + encodeURIComponent(s);
+}
+
+
+  // Real http/https URL or bare domain
+  let candidate = "";
+  if (/^https?:\/\//i.test(s)) candidate = s;
+  else if (!/\s/.test(s) && /^[a-z0-9-]+(\.[a-z0-9-]+)+([/:?#].*)?$/i.test(s)) candidate = "https://" + s;
+
+  if (candidate) {
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        if (!brOnline) return "geo://offline?target=" + encodeURIComponent(parsed.href);
+        return parsed.href;
+      }
+    } catch (err) {}
+  }
+
+  return "geo://search?q=" + encodeURIComponent(s);
+}
+
+function titleForUrl(url) {
+  if (url === BR_HOME) return "Home";
+  if (url === "geo://spotify") return "Spotify";
+  if (url === "geo://youtube") return "YouTube";
+  if (url.startsWith("site://")) {
+    const slug = url.slice(7);
+    const site = loadLocalSites()[slug];
+    return site ? site.title : "Not Found: " + slug;
+  }
+  if (/^https:\/\/open\.spotify\.com\/embed\//i.test(url)) return "Spotify Player";
+  if (/^https:\/\/www\.youtube-nocookie\.com\/embed/i.test(url)) return "YouTube Player";
+  if (url === "geo://wiki") return "Offline Wiki";
+  if (url.startsWith("geo://wiki/")) {
+    const art = WIKI_ARTICLES.find((a) => a.slug === url.slice(11));
+    return art ? art.title : "Wiki";
+  }
+  if (url.startsWith("geo://search?q=")) return "Search: " + decodeURIComponent(url.slice(15));
+  if (url.startsWith("geo://offline?target=")) return "Offline Mode";
+  if (url.startsWith("geo://blocked?target=")) return "Blocked";
+  if (url === "geo://arcade") return "Arcade & Tools";
+  if (url === "geo://notes") return "Notes Pad";
+  if (url === "geo://paint") return "Paint Pad";
+  if (url === "geo://builder") return "Site Builder";
+  if (url === "geo://history") return "History";
+  if (url === "geo://bookmarks") return "Bookmarks";
+  if (url === "geo://about") return "About Browser";
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch (err) { return "Web Page"; }
+}
+
+function activeTab() {
+  return brTabs.find((t) => t.id === brActiveId) || null;
+}
+function setBrStatus(text) {
+  brStatusText.textContent = text;
+}
+
+function renderBmBar() {
+  const list = loadBookmarks();
+  brBmBar.innerHTML = "";
+  list.slice(0, 12).forEach((b) => {
+    const chip = document.createElement("button");
+    chip.className = "br-bmchip" + (b.cls ? " " + b.cls : "");
+    chip.textContent = (b.icon ? b.icon + " " : "") + b.name;
+    chip.onclick = () => navigateActiveTab(b.url);
+    brBmBar.appendChild(chip);
+  });
+}
+
+function renderBrowserTabs() {
+  brTabBar.innerHTML = "";
+  brTabs.forEach((tab) => {
+    const btn = document.createElement("div");
+    btn.className = "br-tab" + (tab.id === brActiveId ? " active" : "");
+    btn.style.cursor = "pointer";
+    btn.onclick = () => switchBrowserTab(tab.id);
+
+    const ttl = document.createElement("span");
+    ttl.className = "br-tab-title";
+    ttl.textContent = tab.title;
+
+    const close = document.createElement("button");
+    close.className = "br-tab-close";
+    close.textContent = "✕";
+    close.title = "Close tab";
+    close.onclick = (e) => { e.stopPropagation(); closeBrowserTab(tab.id); };
+
+    btn.appendChild(ttl);
+    btn.appendChild(close);
+    brTabBar.appendChild(btn);
+  });
+
+  const add = document.createElement("button");
+  add.className = "br-tab-add";
+  add.textContent = "+";
+  add.title = "New tab";
+  add.onclick = () => createBrowserTab(BR_HOME);
+  brTabBar.appendChild(add);
+}
+
+function createBrowserTab(initialUrl) {
+  if (brTabs.length >= BR_MAX_TABS) {
+    setBrStatus("Tab limit reached (" + BR_MAX_TABS + "). Close a tab first.");
+    return null;
+  }
+  const url = initialUrl || BR_HOME;
+  const tab = {
+    id: brNextId++,
+    url: url,
+    title: titleForUrl(url),
+    history: [url],
+    histIdx: 0,
+    slotEl: null,
+    slotKind: null,
+    frameEl: null,
+    bannerDismissed: false,
+  };
+  brTabs.push(tab);
+  brActiveId = tab.id;
+  renderBrowserTabs();
+  renderCurrentTabContent(true);
+  return tab;
+}
+
+function openInNewBrowserTab(rawUrl) {
+  const url = parseBrowserInput(rawUrl);
+  const t = createBrowserTab(url);
+  if (t && url !== BR_HOME) pushBrowserHistory(url, t.title);
+}
+
+function switchBrowserTab(id) {
+  if (!brTabs.some((t) => t.id === id)) return;
+  brActiveId = id;
+  renderBrowserTabs();
+  renderCurrentTabContent(false);
+}
+
+function closeBrowserTab(id) {
+  const idx = brTabs.findIndex((t) => t.id === id);
+  if (idx < 0) return;
+  const tab = brTabs[idx];
+  if (tab.slotEl) tab.slotEl.remove();
+  brTabs.splice(idx, 1);
+  if (!brTabs.length) { createBrowserTab(BR_HOME); return; }
+  if (brActiveId === id) brActiveId = brTabs[Math.min(idx, brTabs.length - 1)].id;
+  renderBrowserTabs();
+  renderCurrentTabContent(false);
+}
+
+function navigateActiveTab(raw) {
+  const tab = activeTab();
+  if (!tab) return;
+  const url = parseBrowserInput(raw);
+  if (tab.url !== url) {
+    tab.history = tab.history.slice(0, tab.histIdx + 1);
+    tab.history.push(url);
+    tab.histIdx = tab.history.length - 1;
+    tab.bannerDismissed = false;
+  }
+  tab.url = url;
+  tab.title = titleForUrl(url);
+  pushBrowserHistory(url, tab.title);
+  renderBrowserTabs();
+  renderCurrentTabContent(true);
+}
+
+/* Keep site:// strictly sandboxed; allow external HTTPS embeds full media permissions */
+function ensureTabSlot(tab, kind, url) {
+  if (tab.slotEl && tab.slotKind !== kind) {
+    tab.slotEl.remove();
+    tab.slotEl = null;
+    tab.frameEl = null;
+    tab.slotKind = null;
+  }
+  if (!tab.slotEl) {
+    const slot = document.createElement("div");
+    slot.className = "br-frame-slot" + (kind === "web" ? " light" : "");
+
+    if (kind === "web") {
+      const banner = document.createElement("div");
+      banner.className = "br-ext-banner";
+      banner.innerHTML = '<span>Viewing live site · If blank, this site blocks iframe embedding (X-Frame-Options / CSP).</span>';
+      const acts = document.createElement("div");
+      acts.className = "br-ext-actions";
+      const pop = document.createElement("button");
+      pop.className = "btn accent sm";
+      pop.style.padding = "4px 9px";
+      pop.textContent = "↗ Open in Browser Tab";
+      pop.onclick = () => openExternalTab(tab.url);
+      const hideB = document.createElement("button");
+      hideB.className = "btn ghost sm";
+      hideB.style.padding = "4px 8px";
+      hideB.textContent = "✕";
+      hideB.onclick = () => { tab.bannerDismissed = true; banner.hidden = true; };
+      acts.appendChild(pop);
+      acts.appendChild(hideB);
+      banner.appendChild(acts);
+      slot.appendChild(banner);
+      tab.bannerEl = banner;
+    } else {
+      tab.bannerEl = null;
+    }
+
+    const iframe = document.createElement("iframe");
+    if (kind === "site") {
+      iframe.setAttribute("sandbox", "allow-scripts allow-forms");
+      iframe.setAttribute("referrerpolicy", "no-referrer");
+    } else {
+      iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share");
+      iframe.setAttribute("allowfullscreen", "");
+      iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    }
+    slot.appendChild(iframe);
+    brFrames.appendChild(slot);
+    tab.slotEl = slot;
+    tab.frameEl = iframe;
+    tab.slotKind = kind;
+  }
+
+  if (tab.bannerEl) tab.bannerEl.hidden = !!tab.bannerDismissed;
+  if (kind === "web" && url) tab.frameEl.title = "External page: " + url;
+  return tab.frameEl;
+}
+
+function renderCurrentTabContent(forceReload) {
+  const tab = activeTab();
+  if (!tab) return;
+
+  brUrlInput.value = tab.url === BR_HOME ? "" : tab.url;
+  brBackBtn.disabled = tab.histIdx <= 0;
+  brFwdBtn.disabled = tab.histIdx >= tab.history.length - 1;
+  brOpenExtBtn.disabled = !/^https?:\/\//i.test(tab.url);
+
+  const bmList = loadBookmarks();
+  const isStarred = bmList.some((b) => b.url === tab.url);
+  brStarBtn.textContent = isStarred ? "★" : "☆";
+  brStarBtn.classList.toggle("starred", isStarred);
+  renderBmBar();
+
+  // Hide all tab frames (they stay alive so Spotify/YouTube keep playing!)
+  brTabs.forEach((t) => { if (t.slotEl) t.slotEl.hidden = true; });
+
+  // 1. Custom local site:// page (sandboxed srcdoc)
+  if (tab.url.startsWith("site://")) {
+    const slug = tab.url.slice(7);
+    const site = loadLocalSites()[slug];
+    if (site) {
+      brPage.hidden = true;
+      const frame = ensureTabSlot(tab, "site", tab.url);
+      if (forceReload || frame.dataset.slug !== slug || !frame.srcdoc) {
+        frame.dataset.slug = slug;
+        frame.srcdoc = wrapOfflineSrcdoc(site.html);
+      }
+      tab.slotEl.hidden = false;
+      setBrStatus("Local sandbox site://" + slug);
+      return;
+    }
+    brPage.hidden = false;
+    renderSiteMissing(slug);
+    setBrStatus("site://" + slug + " not found");
+    return;
+  }
+
+  // 2. Live online https:// / http:// webpage or Spotify/YouTube embed
+  if (/^https?:\/\//i.test(tab.url)) {
+    if (!brOnline) {
+      brPage.hidden = false;
+      renderBrOfflineNotice(tab.url);
+      setBrStatus("Offline mode blocked " + tab.url);
+      return;
+    }
+    const embed = isEmbedUrl(tab.url);
+    brPage.hidden = true;
+    const frame = ensureTabSlot(tab, embed ? "embed" : "web", tab.url);
+    if (forceReload || frame.dataset.loadedUrl !== tab.url) {
+      frame.dataset.loadedUrl = tab.url;
+      frame.src = tab.url;
+    }
+    tab.slotEl.hidden = false;
+    setBrStatus((embed ? "Live embed · " : "Live web · ") + tab.url);
+    return;
+  }
+
+  // 3. Built-in geo:// pages
+  brPage.hidden = false;
+  brPage.scrollTop = 0;
+  const u = tab.url;
+
+  if (u === BR_HOME) renderBrHome();
+  else if (u === "geo://spotify") renderBrSpotify();
+  else if (u === "geo://youtube") renderBrYoutube();
+  else if (u === "geo://wiki") renderBrWikiList();
+  else if (u.startsWith("geo://wiki/")) renderBrWikiArticle(u.slice(11));
+  else if (u.startsWith("geo://search?q=")) renderBrSearch(decodeURIComponent(u.slice(15)));
+  else if (u.startsWith("geo://offline?target=")) renderBrOfflineNotice(decodeURIComponent(u.slice(21)));
+  else if (u.startsWith("geo://blocked?target=")) renderBrBlockedNotice(decodeURIComponent(u.slice(21)));
+  else if (u === "geo://arcade") renderBrArcade();
+  else if (u === "geo://notes") renderBrNotes();
+  else if (u === "geo://paint") renderBrPaint();
+  else if (u === "geo://builder") renderBrBuilder();
+  else if (u === "geo://history") renderBrHistory();
+  else if (u === "geo://bookmarks") renderBrBookmarksPage();
+  else if (u === "geo://about") renderBrAbout();
+  else renderBrSearch(u.replace(/^geo:\/\//, ""));
+
+  setBrStatus((brOnline ? "Online · " : "Offline · ") + u);
+}
+
+/* ---------- Tile Helper ---------- */
+function makeTile(icon, name, sub, onClick, onDelete, extraCls, icCls) {
+  const el = document.createElement("div");
+  el.className = "br-tile" + (extraCls ? " " + extraCls : "");
+  el.style.cursor = "pointer";
+  el.onclick = onClick;
+
+  const ic = document.createElement("div");
+  ic.className = "br-tile-ic" + (icCls ? " " + icCls : "");
+  ic.textContent = icon;
+
+  const meta = document.createElement("div");
+  meta.className = "br-tile-meta";
+  const nm = document.createElement("div");
+  nm.className = "br-tile-name";
+  nm.textContent = name;
+  const sb = document.createElement("div");
+  sb.className = "br-tile-sub";
+  sb.textContent = sub;
+  meta.appendChild(nm);
+  meta.appendChild(sb);
+  el.appendChild(ic);
+  el.appendChild(meta);
+
+  if (onDelete) {
+    const del = document.createElement("button");
+    del.className = "br-tile-del";
+    del.textContent = "✕";
+    del.title = "Remove";
+    del.onclick = (e) => { e.stopPropagation(); onDelete(); };
+    el.appendChild(del);
+  }
+  return el;
+}
+
+/* ---------- geo://home ---------- */
+function renderBrHome() {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+
+  wrap.innerHTML =
+    '<div class="br-hero"><h2>GeoDash <span>Web Browser</span></h2>' +
+    '<p>' + (brOnline
+      ? 'Online mode active — stream Spotify &amp; YouTube, load live embeddable sites, or open offline <code>geo://</code> tools.'
+      : 'Offline mode active — click <strong>● Offline</strong> above to go back online for Spotify, YouTube, and websites.') + '</p></div>' +
+    '<div class="br-search-row"><input id="brHomeQ" placeholder="Enter URL, paste Spotify/YouTube link, or search..." />' +
+    '<button class="btn primary" id="brHomeGo">Go</button></div>' +
+    '<div class="br-quick-btns">' +
+    '<button class="btn spotify sm" id="hmSp">🎵 Spotify Hub</button>' +
+    '<button class="btn youtube sm" id="hmYt">▶ YouTube Hub</button>' +
+    '<button class="btn ghost sm" id="hmWiki">🌍 Live Wikipedia</button>' +
+    '<button class="btn ghost sm" id="hmTools">🕹️ Offline Arcade</button>' +
+    '</div>';
+
+  const bmHead = document.createElement("div");
+  bmHead.className = "br-sec";
+  bmHead.innerHTML = "<span>Bookmarks</span>";
+  const manageBm = document.createElement("button");
+  manageBm.className = "small muted";
+  manageBm.style.cssText = "text-transform:none;letter-spacing:0";
+  manageBm.textContent = "Manage →";
+  manageBm.onclick = () => navigateActiveTab("geo://bookmarks");
+  bmHead.appendChild(manageBm);
+  wrap.appendChild(bmHead);
+
+  const bmGrid = document.createElement("div");
+  bmGrid.className = "br-grid";
+  loadBookmarks().forEach((b) => {
+    const isSp = b.url === "geo://spotify" || /open\.spotify\.com/i.test(b.url);
+    const isYt = b.url === "geo://youtube" || /youtu(\.be|be)/i.test(b.url);
+    bmGrid.appendChild(makeTile(b.icon || "★", b.name, b.url, () => navigateActiveTab(b.url), null, isSp ? "sp-tile" : (isYt ? "yt-tile" : ""), isSp ? "sp" : (isYt ? "yt" : "")));
+  });
+  wrap.appendChild(bmGrid);
+
+  const sites = loadLocalSites();
+  const slugs = Object.keys(sites);
+  if (slugs.length) {
+    const sh = document.createElement("div");
+    sh.className = "br-sec";
+    sh.innerHTML = "<span>Your Local site:// Pages</span>";
+    wrap.appendChild(sh);
+    const sg = document.createElement("div");
+    sg.className = "br-grid";
+    slugs.forEach((sl) => {
+      sg.appendChild(makeTile("📄", sites[sl].title, "site://" + sl, () => navigateActiveTab("site://" + sl)));
+    });
+    wrap.appendChild(sg);
+  }
+
+  const dh = document.createElement("div");
+  dh.className = "br-sec";
+  dh.innerHTML = "<span>All Hubs &amp; Built-In Tools</span>";
+  wrap.appendChild(dh);
+  const dg = document.createElement("div");
+  dg.className = "br-grid";
+  INTERNAL_DIRECTORY.forEach((d) => {
+    dg.appendChild(makeTile(d.icon, d.name, d.url, () => navigateActiveTab(d.url), null, d.cls, d.icCls));
+  });
+  wrap.appendChild(dg);
+
+  brPage.appendChild(wrap);
+
+  const qInput = document.getElementById("brHomeQ");
+  const go = () => { if (qInput.value.trim()) navigateActiveTab(qInput.value); };
+  document.getElementById("brHomeGo").onclick = go;
+  qInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+  document.getElementById("hmSp").onclick = () => navigateActiveTab("geo://spotify");
+  document.getElementById("hmYt").onclick = () => navigateActiveTab("geo://youtube");
+  document.getElementById("hmWiki").onclick = () => navigateActiveTab("https://en.wikipedia.org/wiki/Main_Page");
+  document.getElementById("hmTools").onclick = () => navigateActiveTab("geo://arcade");
+}
+
+/* ---------- geo://spotify (Live Spotify Embed Hub) ---------- */
+function renderBrSpotify() {
+  const lib = loadSpotifyLib();
+  if (!brSpCurrent && lib.length) brSpCurrent = lib[0];
+
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+
+  wrap.innerHTML =
+    '<div class="media-hero sp">' +
+    '<div><h2>🎵 Spotify Player</h2><p class="muted small" style="margin-top:4px">Paste any Spotify track, playlist, album, artist, show, or episode link to play inline.</p></div>' +
+    '<div class="play-btns">' +
+    '<button class="btn ghost sm" id="spPinTabBtn">＋ Open in Background Tab</button>' +
+    '<button class="btn spotify sm" id="spOpenWebBtn">↗ Open Spotify Web</button>' +
+    '</div></div>';
+
+  if (!brOnline) {
+    const off = document.createElement("div");
+    off.className = "br-panel";
+    off.innerHTML = '<h3>Offline Mode Is On</h3><p>Turn on <strong>● Online</strong> in the toolbar to stream Spotify.</p>';
+    wrap.appendChild(off);
+    brPage.appendChild(wrap);
+    document.getElementById("spOpenWebBtn").onclick = () => openExternalTab("https://open.spotify.com/");
+    document.getElementById("spPinTabBtn").disabled = true;
+    return;
+  }
+
+  const controls = document.createElement("div");
+  controls.className = "media-input-bar";
+  controls.innerHTML =
+    '<input id="spUrlIn" class="input" placeholder="Paste Spotify URL or URI (e.g. https://open.spotify.com/playlist/...)" />' +
+    '<input id="spNameIn" class="input" style="width:170px;flex:0 0 auto" placeholder="Label (optional)" />' +
+    '<button class="btn spotify sm" id="spPlayInBtn">▶ Play</button>' +
+    '<button class="btn ghost sm" id="spSaveBtn">＋ Save</button>';
+  wrap.appendChild(controls);
+
+  const msg = document.createElement("div");
+  msg.className = "media-msg";
+  msg.id = "spMsg";
+  wrap.appendChild(msg);
+
+  const frameBox = document.createElement("div");
+  frameBox.className = "sp-frame-wrap";
+  const iframe = document.createElement("iframe");
+  iframe.id = "spPlayerFrame";
+  iframe.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+  iframe.setAttribute("loading", "lazy");
+  iframe.title = "Spotify Embedded Player";
+  iframe.src = brSpCurrent ? brSpCurrent.embedUrl : DEFAULT_SPOTIFY_ITEMS[0].embedUrl;
+  frameBox.appendChild(iframe);
+  wrap.appendChild(frameBox);
+
+  const tip = document.createElement("p");
+  tip.className = "muted small";
+  tip.style.marginTop = "8px";
+  tip.textContent = "Tip: Click '＋ Open in Background Tab' to keep Spotify playing in a dedicated tab while you play 50 Stages or browse other sites.";
+  wrap.appendChild(tip);
+
+  const lh = document.createElement("div");
+  lh.className = "br-sec";
+  lh.innerHTML = "<span>Your Saved Spotify Library</span>";
+  wrap.appendChild(lh);
+
+  const grid = document.createElement("div");
+  grid.className = "br-grid";
+  lib.forEach((item, idx) => {
+    grid.appendChild(makeTile(
+      item.kind === "playlist" ? "🎶" : (item.kind === "episode" || item.kind === "show" ? "🎙️" : "🎵"),
+      item.name,
+      item.kind + " · " + item.id.slice(0, 10) + "...",
+      () => {
+        brSpCurrent = item;
+        iframe.src = item.embedUrl;
+        msg.className = "media-msg ok";
+        msg.textContent = "Now loaded: " + item.name;
+      },
+      () => {
+        const next = loadSpotifyLib().filter((_, i) => i !== idx);
+        saveSpotifyLib(next);
+        renderBrSpotify();
+      },
+      "sp-tile",
+      "sp"
+    ));
+  });
+  wrap.appendChild(grid);
+
+  brPage.appendChild(wrap);
+
+  const spUrlIn = document.getElementById("spUrlIn");
+  const spNameIn = document.getElementById("spNameIn");
+
+  function resolveInput() {
+    const parsed = parseSpotifyInput(spUrlIn.value);
+    if (!parsed) {
+      msg.className = "media-msg";
+      msg.textContent = "Paste a valid Spotify track, album, playlist, artist, show, or episode URL/URI.";
+      return null;
+    }
+    return {
+      name: spNameIn.value.trim() || ("Spotify " + parsed.kind),
+      kind: parsed.kind,
+      id: parsed.id,
+      embedUrl: parsed.embedUrl,
+    };
+  }
+
+  document.getElementById("spPlayInBtn").onclick = () => {
+    const item = resolveInput();
+    if (!item) return;
+    brSpCurrent = item;
+    iframe.src = item.embedUrl;
+    msg.className = "media-msg ok";
+    msg.textContent = "Playing: " + item.name;
+  };
+  document.getElementById("spSaveBtn").onclick = () => {
+    const item = resolveInput();
+    if (!item) return;
+    const next = [item].concat(loadSpotifyLib().filter((x) => x.embedUrl !== item.embedUrl));
+    saveSpotifyLib(next);
+    brSpCurrent = item;
+    renderBrSpotify();
+  };
+  document.getElementById("spPinTabBtn").onclick = () => {
+    openInNewBrowserTab(brSpCurrent ? brSpCurrent.embedUrl : DEFAULT_SPOTIFY_ITEMS[0].embedUrl);
+  };
+  document.getElementById("spOpenWebBtn").onclick = () => openExternalTab("https://open.spotify.com/");
+  spUrlIn.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("spPlayInBtn").click(); }
+  });
+}
+
+/* ---------- geo://youtube (Live YouTube Embed Hub) ---------- */
+function renderBrYoutube() {
+  const lib = loadYoutubeLib();
+  if (!brYtCurrent && lib.length) brYtCurrent = lib[0];
+
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+
+  wrap.innerHTML =
+    '<div class="media-hero yt">' +
+    '<div><h2>▶ YouTube Player</h2><p class="muted small" style="margin-top:4px">Paste any YouTube video, Shorts, live stream, playlist link, or 11-character video ID.</p></div>' +
+    '<div class="play-btns">' +
+    '<button class="btn ghost sm" id="ytPinTabBtn">＋ Open in Own Tab</button>' +
+    '<button class="btn youtube sm" id="ytOpenWebBtn">↗ Open YouTube</button>' +
+    '</div></div>';
+
+  if (!brOnline) {
+    const off = document.createElement("div");
+    off.className = "br-panel";
+    off.innerHTML = '<h3>Offline Mode Is On</h3><p>Turn on <strong>● Online</strong> in the toolbar to watch YouTube.</p>';
+    wrap.appendChild(off);
+    brPage.appendChild(wrap);
+    document.getElementById("ytOpenWebBtn").onclick = () => openExternalTab("https://www.youtube.com/");
+    document.getElementById("ytPinTabBtn").disabled = true;
+    return;
+  }
+
+  const controls = document.createElement("div");
+  controls.className = "media-input-bar";
+  controls.innerHTML =
+    '<input id="ytUrlIn" class="input" placeholder="Paste YouTube URL, playlist link, or 11-char ID..." />' +
+    '<input id="ytNameIn" class="input" style="width:170px;flex:0 0 auto" placeholder="Label (optional)" />' +
+    '<button class="btn youtube sm" id="ytPlayBtn">▶ Watch</button>' +
+    '<button class="btn ghost sm" id="ytSaveBtn">＋ Save</button>' +
+    '<button class="btn ghost sm" id="ytSearchExtBtn">↗ Search YT</button>';
+  wrap.appendChild(controls);
+
+  const msg = document.createElement("div");
+  msg.className = "media-msg";
+  msg.id = "ytMsg";
+  wrap.appendChild(msg);
+
+  const frameBox = document.createElement("div");
+  frameBox.className = "yt-frame-wrap";
+  const iframe = document.createElement("iframe");
+  iframe.id = "ytPlayerFrame";
+  iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share");
+  iframe.setAttribute("allowfullscreen", "");
+  iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  iframe.title = "YouTube Embedded Player";
+  iframe.src = brYtCurrent ? brYtCurrent.embedUrl : DEFAULT_YOUTUBE_ITEMS[0].embedUrl;
+  frameBox.appendChild(iframe);
+  wrap.appendChild(frameBox);
+
+  const tip = document.createElement("p");
+  tip.className = "muted small";
+  tip.style.marginTop = "8px";
+  tip.textContent = "Uses privacy-enhanced youtube-nocookie.com embeds. Videos with embedding disabled or age restrictions cannot play inside third-party frames.";
+  wrap.appendChild(tip);
+
+  const lh = document.createElement("div");
+  lh.className = "br-sec";
+  lh.innerHTML = "<span>Saved Videos &amp; Playlists</span>";
+  wrap.appendChild(lh);
+
+  const grid = document.createElement("div");
+  grid.className = "br-grid";
+  lib.forEach((item, idx) => {
+    grid.appendChild(makeTile(
+      item.kind === "playlist" ? "📑" : "▶",
+      item.name,
+      item.kind + " · " + item.id.slice(0, 12),
+      () => {
+        brYtCurrent = item;
+        iframe.src = item.embedUrl;
+        msg.className = "media-msg ok";
+        msg.textContent = "Now loaded: " + item.name;
+      },
+      () => {
+        const next = loadYoutubeLib().filter((_, i) => i !== idx);
+        saveYoutubeLib(next);
+        renderBrYoutube();
+      },
+      "yt-tile",
+      "yt"
+    ));
+  });
+  wrap.appendChild(grid);
+
+  brPage.appendChild(wrap);
+
+  const ytUrlIn = document.getElementById("ytUrlIn");
+  const ytNameIn = document.getElementById("ytNameIn");
+
+  function resolveInput() {
+    const parsed = parseYoutubeInput(ytUrlIn.value, true);
+    if (!parsed) {
+      msg.className = "media-msg";
+      msg.textContent = "Paste a valid youtube.com/watch, youtu.be, Shorts, playlist link, or 11-character video ID.";
+      return null;
+    }
+    return {
+      name: ytNameIn.value.trim() || ("YouTube " + parsed.kind + " (" + parsed.id.slice(0, 6) + ")"),
+      kind: parsed.kind,
+      id: parsed.id,
+      embedUrl: parsed.embedUrl,
+    };
+  }
+
+  document.getElementById("ytPlayBtn").onclick = () => {
+    const item = resolveInput();
+    if (!item) return;
+    brYtCurrent = item;
+    iframe.src = item.embedUrl;
+    msg.className = "media-msg ok";
+    msg.textContent = "Loaded: " + item.name;
+  };
+  document.getElementById("ytSaveBtn").onclick = () => {
+    const item = resolveInput();
+    if (!item) return;
+    const next = [item].concat(loadYoutubeLib().filter((x) => x.embedUrl !== item.embedUrl));
+    saveYoutubeLib(next);
+    brYtCurrent = item;
+    renderBrYoutube();
+  };
+  document.getElementById("ytPinTabBtn").onclick = () => {
+    openInNewBrowserTab(brYtCurrent ? brYtCurrent.embedUrl : DEFAULT_YOUTUBE_ITEMS[0].embedUrl);
+  };
+  document.getElementById("ytOpenWebBtn").onclick = () => openExternalTab("https://www.youtube.com/");
+  document.getElementById("ytSearchExtBtn").onclick = () => {
+    const q = ytUrlIn.value.trim();
+    const target = q && !/^https?:/i.test(q)
+      ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q)
+      : "https://www.youtube.com/";
+    openExternalTab(target);
+  };
+  ytUrlIn.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("ytPlayBtn").click(); }
+  });
+}
+
+/* ---------- geo://wiki ---------- */
+function renderBrWikiList() {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  wrap.innerHTML = '<h2>📚 Offline Wiki</h2><p class="muted small" style="margin-top:6px">Instant reference articles stored right inside this file.</p>';
+
+  const grid = document.createElement("div");
+  grid.className = "br-grid";
+  grid.style.marginTop = "18px";
+  WIKI_ARTICLES.forEach((a) => {
+    grid.appendChild(makeTile(a.icon, a.title, "geo://wiki/" + a.slug, () => navigateActiveTab("geo://wiki/" + a.slug)));
+  });
+  wrap.appendChild(grid);
+  brPage.appendChild(wrap);
+}
+
+function renderBrWikiArticle(slug) {
+  const art = WIKI_ARTICLES.find((a) => a.slug === slug);
+  if (!art) { renderBrWikiList(); return; }
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+
+  const back = document.createElement("button");
+  back.className = "btn ghost sm";
+  back.textContent = "← All Wiki Articles";
+  back.onclick = () => navigateActiveTab("geo://wiki");
+  wrap.appendChild(back);
+
+  const panel = document.createElement("div");
+  panel.className = "br-panel";
+  const h = document.createElement("h2");
+  h.textContent = art.icon + " " + art.title;
+  h.style.marginBottom = "8px";
+  panel.appendChild(h);
+
+  const sum = document.createElement("p");
+  sum.className = "muted";
+  sum.textContent = art.summary;
+  panel.appendChild(sum);
+
+  const tags = document.createElement("div");
+  tags.style.marginBottom = "12px";
+  art.tags.slice(0, 6).forEach((t) => {
+    const sp = document.createElement("span");
+    sp.className = "br-tag";
+    sp.textContent = t;
+    tags.appendChild(sp);
+  });
+  panel.appendChild(tags);
+
+  art.sections.forEach((sec) => {
+    const sh = document.createElement("h3");
+    sh.textContent = sec.h;
+    sh.style.marginTop = "16px";
+    panel.appendChild(sh);
+    if (sec.p) {
+      const p = document.createElement("p");
+      p.textContent = sec.p;
+      panel.appendChild(p);
+    }
+    if (sec.bullets) {
+      const ul = document.createElement("ul");
+      sec.bullets.forEach((b) => {
+        const li = document.createElement("li");
+        li.textContent = b;
+        ul.appendChild(li);
+      });
+      panel.appendChild(ul);
+    }
+    if (sec.code) {
+      const pre = document.createElement("code");
+      pre.className = "br-code";
+      pre.textContent = sec.code;
+      panel.appendChild(pre);
+    }
+  });
+
+  wrap.appendChild(panel);
+  brPage.appendChild(wrap);
+}
+
+/* ---------- Unified Search ---------- */
+function findOfflineMatches(query) {
+  const q = String(query || "").toLowerCase().trim();
+  const terms = q.split(/\s+/).filter(Boolean);
+  const results = [];
+
+  WIKI_ARTICLES.forEach((a) => {
+    const hay = (a.title + " " + a.summary + " " + a.tags.join(" ") + " " +
+      a.sections.map((s) => s.h + " " + (s.p || "") + " " + (s.bullets ? s.bullets.join(" ") : "")).join(" ")).toLowerCase();
+    if (!terms.length || terms.every((t) => hay.includes(t))) {
+      results.push({ title: a.icon + " " + a.title, url: "geo://wiki/" + a.slug, desc: a.summary });
+    }
+  });
+
+  INTERNAL_DIRECTORY.forEach((d) => {
+    const hay = (d.name + " " + d.url + " " + d.desc).toLowerCase();
+    if (!terms.length || terms.every((t) => hay.includes(t))) {
+      results.push({ title: d.icon + " " + d.name, url: d.url, desc: d.desc });
+    }
+  });
+
+  const sites = loadLocalSites();
+  Object.keys(sites).forEach((slug) => {
+    const st = sites[slug];
+    const hay = (slug + " " + st.title + " " + st.html).toLowerCase();
+    if (!terms.length || terms.every((t) => hay.includes(t))) {
+      results.push({ title: "📄 " + st.title, url: "site://" + slug, desc: "Your saved custom local webpage." });
+    }
+  });
+
+  loadNotes().forEach((n) => {
+    const hay = (n.title + " " + n.body).toLowerCase();
+    if (terms.length && terms.every((t) => hay.includes(t))) {
+      results.push({ title: "📝 Note: " + n.title, url: "geo://notes", desc: n.body.slice(0, 120) });
+    }
+  });
+
+  return results;
+}
+
+function renderBrSearch(query) {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  wrap.innerHTML =
+    '<h2>🔎 Search</h2>' +
+    '<div class="br-search-row" style="margin:14px 0 14px;max-width:none">' +
+    '<input id="brSearchQ" value="' + esc(query) + '" placeholder="Search web, media, wiki & notes..." />' +
+    '<button class="btn accent" id="brSearchGo">Go</button></div>';
+
+  if (brOnline && query.trim()) {
+    const live = document.createElement("div");
+    live.className = "br-panel";
+    live.style.marginBottom = "16px";
+    live.innerHTML = '<h3>Live Web Search Actions</h3><p class="muted small">Wikipedia opens right inside this tab. Google, YouTube, and Spotify search pages block framing, so those open in a real browser tab.</p>';
+    const row = document.createElement("div");
+    row.className = "actions";
+    row.style.marginTop = "8px";
+
+    const wikiBtn = document.createElement("button");
+    wikiBtn.className = "btn accent sm";
+    wikiBtn.textContent = "🌍 Search Wikipedia Inline";
+    wikiBtn.onclick = () => navigateActiveTab("https://en.wikipedia.org/w/index.php?search=" + encodeURIComponent(query));
+
+    const gBtn = document.createElement("button");
+    gBtn.className = "btn ghost sm";
+    gBtn.textContent = "↗ Google";
+    gBtn.onclick = () => openExternalTab("https://www.google.com/search?q=" + encodeURIComponent(query));
+
+    const ytBtn = document.createElement("button");
+    ytBtn.className = "btn youtube sm";
+    ytBtn.textContent = "↗ YouTube";
+    ytBtn.onclick = () => openExternalTab("https://www.youtube.com/results?search_query=" + encodeURIComponent(query));
+
+    const spBtn = document.createElement("button");
+    spBtn.className = "btn spotify sm";
+    spBtn.textContent = "↗ Spotify";
+    spBtn.onclick = () => openExternalTab("https://open.spotify.com/search/" + encodeURIComponent(query));
+
+    row.appendChild(wikiBtn);
+    row.appendChild(gBtn);
+    row.appendChild(ytBtn);
+    row.appendChild(spBtn);
+    live.appendChild(row);
+    wrap.appendChild(live);
+  }
+
+  const matches = findOfflineMatches(query);
+  const head = document.createElement("p");
+  head.className = "muted small";
+  head.style.marginBottom = "10px";
+  head.textContent = matches.length + " local result(s) for \"" + query + "\"";
+  wrap.appendChild(head);
+
+  matches.forEach((m) => {
+    const btn = document.createElement("button");
+    btn.className = "br-result";
+    btn.innerHTML =
+      '<div class="br-result-url">' + esc(m.url) + "</div>" +
+      '<div class="br-result-title">' + esc(m.title) + "</div>" +
+      '<div class="br-result-desc">' + esc(m.desc) + "</div>";
+    btn.onclick = () => navigateActiveTab(m.url);
+    wrap.appendChild(btn);
+  });
+
+  brPage.appendChild(wrap);
+  const inp = document.getElementById("brSearchQ");
+  const go = () => navigateActiveTab(inp.value || BR_HOME);
+  document.getElementById("brSearchGo").onclick = go;
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+}
+
+/* ---------- Offline / Blocked Notices ---------- */
+function renderBrOfflineNotice(target) {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  const panel = document.createElement("div");
+  panel.className = "br-panel";
+  panel.style.borderColor = "rgba(255,170,0,.45)";
+  panel.innerHTML =
+    '<h3>Offline Mode Enabled</h3>' +
+    '<p>The browser is currently locked to offline mode, so <code>' + esc(target) + '</code> was paused.</p>';
+  const row = document.createElement("div");
+  row.className = "actions";
+  row.style.marginTop = "12px";
+
+  const goOn = document.createElement("button");
+  goOn.className = "btn green sm";
+  goOn.textContent = "● Switch to Online & Open";
+  goOn.onclick = () => { brOnline = true; lsSet(BR_MODE_KEY, true); brModeToggle.textContent = "● Online"; brModeToggle.classList.remove("offline"); navigateActiveTab(target); };
+
+  const home = document.createElement("button");
+  home.className = "btn ghost sm";
+  home.textContent = "⌂ Home";
+  home.onclick = () => navigateActiveTab(BR_HOME);
+
+  row.appendChild(goOn);
+  row.appendChild(home);
+  panel.appendChild(row);
+  wrap.appendChild(panel);
+  brPage.appendChild(wrap);
+}
+
+function renderBrBlockedNotice(target) {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  const panel = document.createElement("div");
+  panel.className = "br-panel";
+  panel.style.borderColor = "rgba(255,0,85,.45)";
+  panel.innerHTML = '<h3>Blocked Unsafe Scheme</h3><p>Only <code>http://</code>, <code>https://</code>, <code>geo://</code>, and <code>site://</code> addresses are allowed.</p><p class="muted small">' + esc(target) + '</p>';
+  wrap.appendChild(panel);
+  brPage.appendChild(wrap);
+}
+
+function renderSiteMissing(slug) {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  const panel = document.createElement("div");
+  panel.className = "br-panel";
+  panel.innerHTML = '<h3>404 — Local site not found</h3><p>No saved page at <code>site://' + esc(slug) + '</code> yet.</p>';
+  const btn = document.createElement("button");
+  btn.className = "btn primary sm";
+  btn.textContent = "🛠️ Create site://" + slug;
+  btn.onclick = () => { brBuilderSlug = slug; navigateActiveTab("geo://builder"); };
+  panel.appendChild(btn);
+  wrap.appendChild(panel);
+  brPage.appendChild(wrap);
+}
+
+/* ---------- geo://arcade ---------- */
+function renderBrArcade() {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  wrap.innerHTML = '<h2>🕹️ Arcade &amp; Tools</h2><p class="muted small" style="margin-top:6px">Built-in mini-apps that work online or offline.</p>';
+
+  const two = document.createElement("div");
+  two.className = "br-two";
+
+  const calc = document.createElement("div");
+  calc.className = "br-panel";
+  calc.innerHTML = '<h3>🧮 Calculator</h3><div class="calc-screen" id="calcDisp">0</div><div class="calc-grid" id="calcGrid"></div>';
+  two.appendChild(calc);
+
+  const react = document.createElement("div");
+  react.className = "br-panel";
+  react.innerHTML = '<h3>⚡ Reaction Test</h3><div class="react-box" id="reactBox"><span>Click to start</span><small class="muted">Wait for green!</small></div><p class="muted small" id="reactBest" style="margin-top:10px">Best: —</p>';
+  two.appendChild(react);
+
+  const cps = document.createElement("div");
+  cps.className = "br-panel";
+  cps.innerHTML = '<h3>🖱️ 5-Second CPS Test</h3><button class="btn primary full" id="cpsBtn" style="height:84px;font-size:16px">Click to start (5.0s)</button><p class="muted small" id="cpsOut" style="margin-top:10px">Clicks: 0 · Best: —</p>';
+  two.appendChild(cps);
+
+  const conv = document.createElement("div");
+  conv.className = "br-panel";
+  conv.innerHTML =
+    '<h3>📏 Quick Converter</h3>' +
+    '<div style="display:flex;gap:8px;margin-bottom:8px"><input id="cvVal" class="input" type="number" value="10" style="width:110px" />' +
+    '<select id="cvType" class="input" style="flex:1">' +
+    '<option value="px2col">px → GD Columns (40px)</option>' +
+    '<option value="col2px">GD Columns → px</option>' +
+    '<option value="c2f">°C → °F</option><option value="f2c">°F → °C</option>' +
+    '<option value="mi2km">Miles → km</option><option value="km2mi">km → Miles</option></select></div>' +
+    '<div class="calc-screen" id="cvOut" style="font-size:16px;text-align:left">0.25 cols</div>';
+  two.appendChild(conv);
+
+  wrap.appendChild(two);
+  brPage.appendChild(wrap);
+
+  const disp = document.getElementById("calcDisp");
+  const cgrid = document.getElementById("calcGrid");
+  let expr = "";
+  ["C","(",")","/","7","8","9","*","4","5","6","-","1","2","3","+","0",".","⌫","="].forEach((k) => {
+    const b = document.createElement("button");
+    b.className = "calc-btn" + (["/","*","-","+","(",")"].includes(k) ? " op" : "") + (k === "=" ? " eq" : "");
+    b.textContent = k;
+    b.onclick = () => {
+      if (k === "C") expr = "";
+      else if (k === "⌫") expr = expr.slice(0, -1);
+      else if (k === "=") expr = safeCalc(expr);
+      else { if (expr === "Error") expr = ""; expr += k; }
+      disp.textContent = expr || "0";
+    };
+    cgrid.appendChild(b);
+  });
+
+  const rBox = document.getElementById("reactBox");
+  const rBestEl = document.getElementById("reactBest");
+  let rState = "idle", rTimer = null, rStart = 0, rBest = null;
+  rBox.onclick = () => {
+    if (rState === "idle" || rState === "done") {
+      rState = "wait"; rBox.className = "react-box wait"; rBox.innerHTML = "<span>Wait for green...</span>";
+      rTimer = setTimeout(() => { rState = "go"; rStart = performance.now(); rBox.className = "react-box go"; rBox.innerHTML = "<span>CLICK NOW!</span>"; }, 1200 + Math.random() * 2400);
+    } else if (rState === "wait") {
+      clearTimeout(rTimer); rState = "done"; rBox.className = "react-box"; rBox.innerHTML = "<span>Too early!</span><small class='muted'>Click to retry</small>";
+    } else if (rState === "go") {
+      const ms = Math.round(performance.now() - rStart);
+      if (rBest === null || ms < rBest) rBest = ms;
+      rState = "done"; rBox.className = "react-box";
+      rBox.innerHTML = "<span>" + ms + " ms</span><small class='muted'>Click to try again</small>";
+      rBestEl.textContent = "Best: " + rBest + " ms";
+    }
+  };
+
+  const cpsBtn = document.getElementById("cpsBtn");
+  const cpsOut = document.getElementById("cpsOut");
+  let cActive = false, cClicks = 0, cBest = null, cInt = null, cEnd = 0;
+  cpsBtn.onclick = () => {
+    if (!cActive) {
+      cActive = true; cClicks = 1; cEnd = performance.now() + 5000;
+      cpsBtn.textContent = "TAP! (5.0s)";
+      cpsOut.textContent = "Clicks: 1 · Best: " + (cBest !== null ? cBest.toFixed(1) + " CPS" : "—");
+      cInt = setInterval(() => {
+        const left = Math.max(0, (cEnd - performance.now()) / 1000);
+        cpsBtn.textContent = "TAP! (" + left.toFixed(1) + "s)";
+      }, 100);
+      setTimeout(() => {
+        clearInterval(cInt); cActive = false;
+        const rate = cClicks / 5;
+        if (cBest === null || rate > cBest) cBest = rate;
+        cpsBtn.textContent = rate.toFixed(1) + " CPS — Play Again";
+        cpsOut.textContent = "Clicks: " + cClicks + " · Best: " + cBest.toFixed(1) + " CPS";
+      }, 5000);
+    } else {
+      cClicks++;
+      cpsOut.textContent = "Clicks: " + cClicks + " · Best: " + (cBest !== null ? cBest.toFixed(1) + " CPS" : "—");
+    }
+  };
+
+  const cvVal = document.getElementById("cvVal");
+  const cvType = document.getElementById("cvType");
+  const cvOut = document.getElementById("cvOut");
+  function updateConv() {
+    const v = parseFloat(cvVal.value);
+    if (!Number.isFinite(v)) { cvOut.textContent = "—"; return; }
+    const t = cvType.value;
+    if (t === "px2col") cvOut.textContent = (v / 40).toFixed(2) + " cols";
+    else if (t === "col2px") cvOut.textContent = (v * 40).toFixed(0) + " px";
+    else if (t === "c2f") cvOut.textContent = (v * 9 / 5 + 32).toFixed(1) + " °F";
+    else if (t === "f2c") cvOut.textContent = ((v - 32) * 5 / 9).toFixed(1) + " °C";
+    else if (t === "mi2km") cvOut.textContent = (v * 1.60934).toFixed(2) + " km";
+    else if (t === "km2mi") cvOut.textContent = (v / 1.60934).toFixed(2) + " mi";
+  }
+  cvVal.oninput = updateConv; cvType.onchange = updateConv; updateConv();
+}
+
+/* ---------- geo://notes ---------- */
+function renderBrNotes() {
+  const notes = loadNotes();
+  if (!brActiveNoteId || !notes.some((n) => n.id === brActiveNoteId)) {
+    brActiveNoteId = notes.length ? notes[0].id : null;
+  }
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  wrap.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+    '<div><h2>📝 Notes Pad</h2><p class="muted small" style="margin-top:4px">Saved locally in your browser.</p></div>' +
+    '<button class="btn primary sm" id="noteAddBtn">＋ New Note</button></div>';
+
+  const layout = document.createElement("div");
+  layout.className = "br-notes-layout";
+
+  const listEl = document.createElement("div");
+  listEl.className = "br-note-list";
+  notes.forEach((n) => {
+    const row = document.createElement("div");
+    row.className = "br-note-item" + (n.id === brActiveNoteId ? " active" : "");
+    row.style.cursor = "pointer";
+    row.onclick = () => { brActiveNoteId = n.id; renderBrNotes(); };
+    const t = document.createElement("span");
+    t.textContent = n.title || "Untitled";
+    t.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1";
+    const del = document.createElement("button");
+    del.textContent = "✕"; del.className = "muted";
+    del.onclick = (e) => {
+      e.stopPropagation();
+      const next = loadNotes().filter((x) => x.id !== n.id);
+      saveNotes(next);
+      if (brActiveNoteId === n.id) brActiveNoteId = next.length ? next[0].id : null;
+      renderBrNotes();
+    };
+    row.appendChild(t); row.appendChild(del); listEl.appendChild(row);
+  });
+
+  const editorPanel = document.createElement("div");
+  editorPanel.className = "br-panel"; editorPanel.style.marginTop = "0";
+  const current = notes.find((n) => n.id === brActiveNoteId);
+  if (!current) {
+    editorPanel.innerHTML = '<p class="muted">Click "＋ New Note" to start writing.</p>';
+  } else {
+    editorPanel.innerHTML =
+      '<input id="noteTitleIn" class="input" style="width:100%;margin-bottom:10px;font-weight:800" value="' + esc(current.title) + '" placeholder="Note title..." />' +
+      '<textarea id="noteBodyIn" class="br-textarea" placeholder="Write anything...">' + esc(current.body) + '</textarea>' +
+      '<p class="muted small" id="noteSavedLbl" style="margin:8px 0 0">Saved locally</p>';
+  }
+
+  layout.appendChild(listEl); layout.appendChild(editorPanel); wrap.appendChild(layout); brPage.appendChild(wrap);
+
+  document.getElementById("noteAddBtn").onclick = () => {
+    const id = "n_" + Date.now();
+    saveNotes([{ id: id, title: "Note " + (loadNotes().length + 1), body: "" }].concat(loadNotes()));
+    brActiveNoteId = id; renderBrNotes();
+  };
+  if (current) {
+    const ti = document.getElementById("noteTitleIn");
+    const bi = document.getElementById("noteBodyIn");
+    const lbl = document.getElementById("noteSavedLbl");
+    const sync = () => {
+      const arr = loadNotes();
+      const idx = arr.findIndex((x) => x.id === current.id);
+      if (idx >= 0) {
+        arr[idx].title = ti.value; arr[idx].body = bi.value; saveNotes(arr);
+        lbl.textContent = "Saved · " + new Date().toLocaleTimeString();
+        const activeSpan = listEl.querySelector(".br-note-item.active span");
+        if (activeSpan) activeSpan.textContent = ti.value || "Untitled";
+      }
+    };
+    ti.oninput = sync; bi.oninput = sync;
+  }
+}
+
+/* ---------- geo://paint ---------- */
+function renderBrPaint() {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  wrap.innerHTML = '<h2>🎨 Paint Pad</h2><p class="muted small" style="margin:4px 0 12px">Saved locally in your browser.</p>';
+
+  const panel = document.createElement("div");
+  panel.className = "br-panel";
+  const bar = document.createElement("div");
+  bar.className = "br-paint-bar";
+  const palette = ["#00f5ff", "#ff0055", "#ffee55", "#22c55e", "#a855f7", "#ffffff", "#ff8a00"];
+  let color = palette[0], size = 5, erasing = false, drawing = false, lastX = 0, lastY = 0;
+
+  palette.forEach((c, i) => {
+    const sw = document.createElement("button");
+    sw.className = "swatch" + (i === 0 ? " active" : "");
+    sw.style.background = c;
+    sw.onclick = () => {
+      erasing = false; color = c;
+      bar.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+      sw.classList.add("active"); erBtn.classList.remove("active");
+    };
+    bar.appendChild(sw);
+  });
+
+  const sizeIn = document.createElement("input");
+  sizeIn.type = "range"; sizeIn.min = "2"; sizeIn.max = "28"; sizeIn.value = String(size);
+  sizeIn.oninput = () => { size = Number(sizeIn.value); };
+  bar.appendChild(sizeIn);
+
+  const erBtn = document.createElement("button");
+  erBtn.className = "btn ghost sm"; erBtn.textContent = "Eraser";
+  erBtn.onclick = () => { erasing = !erasing; erBtn.classList.toggle("active", erasing); };
+  bar.appendChild(erBtn);
+
+  const clrBtn = document.createElement("button");
+  clrBtn.className = "btn ghost sm"; clrBtn.textContent = "Clear";
+  bar.appendChild(clrBtn);
+
+  const canvas = document.createElement("canvas");
+  canvas.id = "brPaintCanvas"; canvas.width = 760; canvas.height = 400;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#0c0a18"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  try {
+    const saved = localStorage.getItem(BR_PAINT_KEY);
+    if (saved && saved.startsWith("data:image/")) {
+      const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0); img.src = saved;
+    }
+  } catch (err) {}
+
+  function pt(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    drawing = true; const p = pt(e); lastX = p.x; lastY = p.y;
+    ctx.beginPath(); ctx.fillStyle = erasing ? "#0c0a18" : color;
+    ctx.arc(p.x, p.y, size / 2, 0, Math.PI * 2); ctx.fill();
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!drawing) return;
+    const p = pt(e);
+    ctx.beginPath(); ctx.strokeStyle = erasing ? "#0c0a18" : color;
+    ctx.lineWidth = size; ctx.lineCap = "round";
+    ctx.moveTo(lastX, lastY); ctx.lineTo(p.x, p.y); ctx.stroke();
+    lastX = p.x; lastY = p.y;
+  });
+  function saveImg() {
+    if (!drawing) return;
+    drawing = false;
+    try { localStorage.setItem(BR_PAINT_KEY, canvas.toDataURL("image/png")); } catch (err) {}
+  }
+  canvas.addEventListener("pointerup", saveImg);
+  canvas.addEventListener("pointercancel", saveImg);
+  clrBtn.onclick = () => {
+    ctx.fillStyle = "#0c0a18"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    try { localStorage.removeItem(BR_PAINT_KEY); } catch (err) {}
+  };
+
+  panel.appendChild(bar); panel.appendChild(canvas); wrap.appendChild(panel); brPage.appendChild(wrap);
+}
+
+/* ---------- geo://builder ---------- */
+function renderBrBuilder() {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  wrap.innerHTML = '<h2>🛠️ Local Site Builder</h2><p class="muted small" style="margin:4px 0 12px">Publish HTML/CSS/JS pages to <code>site://</code> inside a sandboxed tab.</p>';
+
+  const panel = document.createElement("div");
+  panel.className = "br-panel";
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px";
+  row.innerHTML =
+    '<input id="sbSlug" class="input" style="width:165px" placeholder="slug (e.g. my-site)" value="' + esc(brBuilderSlug) + '" />' +
+    '<input id="sbTitle" class="input" style="flex:1;min-width:150px" placeholder="Page title" value="" />' +
+    '<select id="sbTpl" class="input"><option value="">Load template...</option>' +
+    Object.keys(SITE_TEMPLATES).map((k) => '<option value="' + k + '">' + esc(SITE_TEMPLATES[k].label) + "</option>").join("") +
+    '</select>';
+  panel.appendChild(row);
+
+  const area = document.createElement("textarea");
+  area.id = "sbCode"; area.className = "br-textarea"; area.style.minHeight = "260px";
+  area.value = SITE_TEMPLATES.clicker.html;
+  panel.appendChild(area);
+
+  const acts = document.createElement("div");
+  acts.className = "actions"; acts.style.marginTop = "12px";
+  const saveOpen = document.createElement("button"); saveOpen.className = "btn green sm"; saveOpen.textContent = "💾 Save & Open site://";
+  const saveOnly = document.createElement("button"); saveOnly.className = "btn ghost sm"; saveOnly.textContent = "Save Only";
+  acts.appendChild(saveOpen); acts.appendChild(saveOnly); panel.appendChild(acts);
+  wrap.appendChild(panel);
+
+  const listHead = document.createElement("div"); listHead.className = "br-sec"; listHead.innerHTML = "<span>Your Published Local Sites</span>";
+  wrap.appendChild(listHead);
+
+  const grid = document.createElement("div"); grid.className = "br-grid";
+  const sites = loadLocalSites();
+  const slugs = Object.keys(sites);
+  if (!slugs.length) {
+    const p = document.createElement("p"); p.className = "muted small";
+    p.textContent = "No custom sites saved yet.";
+    wrap.appendChild(p);
+  } else {
+    slugs.forEach((sl) => {
+      grid.appendChild(makeTile("📄", sites[sl].title, "site://" + sl, () => navigateActiveTab("site://" + sl), () => {
+        const all = loadLocalSites(); delete all[sl]; saveLocalSites(all); renderBrBuilder();
+      }));
+    });
+    wrap.appendChild(grid);
+  }
+  brPage.appendChild(wrap);
+
+  const slugIn = document.getElementById("sbSlug");
+  const titleIn = document.getElementById("sbTitle");
+  const tplSel = document.getElementById("sbTpl");
+  if (brBuilderSlug && sites[brBuilderSlug]) {
+    titleIn.value = sites[brBuilderSlug].title; area.value = sites[brBuilderSlug].html;
+  } else if (!titleIn.value) {
+    titleIn.value = "Neon Clicker"; if (!slugIn.value) slugIn.value = "clicker";
+  }
+  tplSel.onchange = () => {
+    const t = SITE_TEMPLATES[tplSel.value]; if (!t) return;
+    area.value = t.html; titleIn.value = t.label; slugIn.value = cleanSlug(t.label); tplSel.value = "";
+  };
+  function persistSite() {
+    const slug = cleanSlug(slugIn.value) || "page-" + Date.now().toString().slice(-4);
+    slugIn.value = slug; brBuilderSlug = slug;
+    const all = loadLocalSites();
+    all[slug] = { title: titleIn.value.trim() || slug, html: area.value, updatedAt: Date.now() };
+    saveLocalSites(all);
+    return slug;
+  }
+  saveOnly.onclick = () => { const slug = persistSite(); renderBrBuilder(); setBrStatus("Saved site://" + slug); };
+  saveOpen.onclick = () => { navigateActiveTab("site://" + persistSite()); };
+}
+
+/* ---------- geo://history ---------- */
+function renderBrHistory() {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  const top = document.createElement("div");
+  top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px";
+  top.innerHTML = '<h2>🕘 History</h2>';
+  const clr = document.createElement("button"); clr.className = "btn ghost sm"; clr.textContent = "Clear History";
+  clr.onclick = () => { lsSet(BR_HIST_KEY, []); renderBrHistory(); };
+  top.appendChild(clr); wrap.appendChild(top);
+
+  const hist = loadHistory();
+  if (!hist.length) {
+    const p = document.createElement("p"); p.className = "muted small"; p.style.marginTop = "14px";
+    p.textContent = "No browsing history yet."; wrap.appendChild(p);
+  } else {
+    const box = document.createElement("div"); box.style.marginTop = "14px";
+    hist.forEach((h) => {
+      const btn = document.createElement("button"); btn.className = "br-result";
+      btn.innerHTML = '<div class="br-result-title">' + esc(h.title) + '</div><div class="br-result-url">' + esc(h.url) + '</div>';
+      btn.onclick = () => navigateActiveTab(h.url);
+      box.appendChild(btn);
+    });
+    wrap.appendChild(box);
+  }
+  brPage.appendChild(wrap);
+}
+
+/* ---------- geo://bookmarks ---------- */
+function renderBrBookmarksPage() {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  const top = document.createElement("div");
+  top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px";
+  top.innerHTML = '<h2>★ Bookmarks</h2>';
+  const reset = document.createElement("button"); reset.className = "btn ghost sm"; reset.textContent = "Reset Defaults";
+  reset.onclick = () => { saveBookmarks(DEFAULT_BOOKMARKS.slice()); renderBrBookmarksPage(); renderBmBar(); };
+  top.appendChild(reset); wrap.appendChild(top);
+
+  const grid = document.createElement("div"); grid.className = "br-grid"; grid.style.marginTop = "16px";
+  loadBookmarks().forEach((b, idx) => {
+    grid.appendChild(makeTile(b.icon || "★", b.name, b.url, () => navigateActiveTab(b.url), () => {
+      saveBookmarks(loadBookmarks().filter((_, i) => i !== idx));
+      renderBrBookmarksPage(); renderBmBar();
+    }));
+  });
+  wrap.appendChild(grid); brPage.appendChild(wrap);
+}
+
+/* ---------- geo://about ---------- */
+function renderBrAbout() {
+  brPage.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "br-inner";
+  wrap.innerHTML =
+    '<h2>ℹ️ About GeoDash Web Browser</h2>' +
+    '<div class="br-panel">' +
+    '<h3>Online Web + Spotify + YouTube + Local Tools</h3>' +
+    '<ul>' +
+    '<li>Paste any <strong>Spotify</strong> URL or URI to auto-open its live embedded player.</li>' +
+    '<li>Paste any <strong>YouTube</strong> video, Shorts, live stream, or playlist link to play via <code>youtube-nocookie.com</code>.</li>' +
+    '<li>Load embeddable websites like <strong>Wikipedia</strong> directly inside any tab.</li>' +
+    '<li>Click <strong>↗</strong> when visiting sites that block iframe embedding via <code>X-Frame-Options</code> or CSP.</li>' +
+    '<li>Toggle <strong>● Online / ● Offline</strong> in the toolbar anytime—your <code>geo://</code> tools always work locally.</li>' +
+    '</ul></div>';
+  brPage.appendChild(wrap);
+}
+
+function initBrowserOnce() {
+  if (brInited) return;
+  brInited = true;
+  brModeToggle.textContent = brOnline ? "● Online" : "● Offline";
+  brModeToggle.classList.toggle("offline", !brOnline);
+  renderBmBar();
+  createBrowserTab(BR_HOME);
+}
+
+brModeToggle.onclick = () => setOnlineMode(!brOnline);
+brBackBtn.onclick = () => {
+  const tab = activeTab();
+  if (!tab || tab.histIdx <= 0) return;
+  tab.histIdx -= 1; tab.url = tab.history[tab.histIdx]; tab.title = titleForUrl(tab.url);
+  renderBrowserTabs(); renderCurrentTabContent(false);
+};
+brFwdBtn.onclick = () => {
+  const tab = activeTab();
+  if (!tab || tab.histIdx >= tab.history.length - 1) return;
+  tab.histIdx += 1; tab.url = tab.history[tab.histIdx]; tab.title = titleForUrl(tab.url);
+  renderBrowserTabs(); renderCurrentTabContent(false);
+};
+brReloadBtn.onclick = () => renderCurrentTabContent(true);
+document.getElementById("brHomeBtn").onclick = () => navigateActiveTab(BR_HOME);
+document.getElementById("brGoBtn").onclick = () => navigateActiveTab(brUrlInput.value);
+brUrlInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); navigateActiveTab(brUrlInput.value); }
+});
+brOpenExtBtn.onclick = () => {
+  const tab = activeTab();
+  if (tab && /^https?:\/\//i.test(tab.url)) openExternalTab(tab.url);
+};
+brStarBtn.onclick = () => {
+  const tab = activeTab();
+  if (!tab) return;
+  const list = loadBookmarks();
+  const idx = list.findIndex((b) => b.url === tab.url);
+  if (idx >= 0) { list.splice(idx, 1); setBrStatus("Bookmark removed"); }
+  else {
+    list.unshift({
+      name: tab.title, url: tab.url,
+      icon: /spotify/i.test(tab.url) ? "🎵" : (/youtube/i.test(tab.url) ? "▶" : (tab.url.startsWith("http") ? "🌍" : "★"))
+    });
+    setBrStatus("Bookmarked " + tab.title);
+  }
+  saveBookmarks(list); renderBmBar();
+  const isStarred = list.some((b) => b.url === tab.url);
+  brStarBtn.textContent = isStarred ? "★" : "☆";
+  brStarBtn.classList.toggle("starred", isStarred);
+};
+</script>
+<script src="https://rawcdn.githack.com/genizy/google-class/main/gdlite/themes/geometrydashlite.io/rs/js/jquery-3.4.1.min.js" defer></script>
+<script src="https://rawcdn.githack.com/genizy/google-class/main/gdlite/Build/UnityLoader.js" defer></script>
+</body>
+</html>
